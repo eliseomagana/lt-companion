@@ -38,7 +38,7 @@ HTTPS, or deploy.
 
 | File | Role |
 |---|---|
-| `index.html` | Five screens: start, lesson, answer, modules, summary. Plus the debug panel. |
+| `index.html` | Six screens: start, lesson, answer, modules, assessment, summary. Plus the debug panel. |
 | `app.js` | Everything — lesson data, SM-2, audio engine, Media Session, input. |
 | `style.css` | Light/dark via CSS custom properties, auto-switching on `prefers-color-scheme`. |
 | `audio/*.mp3` | One clip per lesson item, Azure TTS speech (~11.2 min total). |
@@ -271,11 +271,94 @@ it). Answers use `es-MX-JorgeNeural`.
 Deployed: https://eliseomagana.github.io/lt-companion/ from `main` / root
 (repo github.com/eliseomagana/lt-companion, public). Push to `main` redeploys.
 
-Not done: no pre/post quiz, no PWA icons (manifest references
+Pre/post assessment: built (see "Assessment"). Not done: no PWA icons (manifest references
 `icon-192.png` / `icon-512.png`, which don't exist), "Almost" rating is
 unreachable by headphone (3 presses is taken by replay). Three orphan
 sine-tone clips (`prompt_typical`, `prompt_communication`,
 `prompt_need_to_communicate`) match no item.
+
+---
+
+## Assessment (pre/post)
+
+An in-app screen, reached from **Take the assessment** on the start screen
+so a grader never has to finish the lessons to reach it. Same 13 items pre
+and post, shuffled per administration. Learners type the Spanish. Code is
+the `ASSESSMENT` section of `app.js`: its own state (`quiz`), its own
+screen; it never touches the lesson queue, the media session, or
+`lessonAudio`.
+
+### Item set
+
+| Type | Items | What it measures |
+|---|---|---|
+| transfer (6) | education→educación, celebration→celebración, spiritual→espiritual, capital→capital\*, fantastic→fantástico, I need to speak→necesito hablar | Rule taught, word never heard: did the pattern generalize? |
+| trained (4) | station→estación, animal→animal\*, public→público, I want to speak→quiero hablar | Drilled verbatim (lesson 13, 18, 24, 36): memorized? |
+| control (3) | university→universidad, exactly→exactamente, famous→famoso | Real patterns never taught: any gain is test-retest artifact |
+
+\* `identical: true`. The Spanish is spelled like the English prompt, so
+typing can't fail. Reported as `score.attention` (an attention check) and
+excluded from transfer/trained scores.
+
+Every transfer item was checked against `LESSON_ITEMS` order (invariant
+2): -ción is taught at 8–11, e-before-s at 12, -al at 14–19, -ico at 22–25,
+necesito 28–29, hablar 31, chaining 33. Three items from the first draft
+were replaced after that check:
+
+- **special → espiritual.** `concept_e_before_s` says "especial for special"
+  outright, so it was heard, not derived: neither transfer nor trained.
+- **moment → exactamente.** `concept_ic_intro` teaches "just add an o", so a
+  learner over-applying a taught rule produces "momento". A control must be
+  unreachable from the lesson, or its gain isn't test-retest.
+- **capital, animal → attention check** (above).
+
+"I need to speak" is spoken in `concept_chaining` as an English example,
+but its Spanish is never given or asked, so it stays transfer.
+
+### Decisions, the concept each rests on, and what was turned down
+
+| Decision | Course concept | Rejected alternative |
+|---|---|---|
+| Assessment is a screen inside the app | Ethics / privacy: the data never leaves the device unless the learner sends it; and the assessment is part of the experience a grader enters | Google Forms: reads as bolted on, and sends responses to a third party by default |
+| Learners **type** the Spanish | Transfer-appropriate processing (Morris, Bransford & Franks 1977): test the processing the lesson trains, which is production. Construct validity (Messick 1989) | Multiple choice: tests recognition, a different construct from the one taught |
+| Transfer / trained / control split | Construct validity: high trained + low transfer means memorization, not generalization; controls give a within-person baseline | Transfer items only: can't tell memorizing from generalizing, and no baseline for retest gain |
+| Identical form pre and post, order shuffled | Testing effect (Roediger & Karpicke 2006) is absorbed by the control items; shuffling removes order effects | Parallel A/B forms: with 13 items their difficulty can't be matched, which adds a form confound |
+| **No feedback on the pre-test**, not even a score | Testing effect / retrieval practice (Roediger & Karpicke 2006): feedback turns measurement into instruction, and invites looking words up | Showing the score or corrections after the pre-test |
+| Post-test shows the score by category | The pre/post comparison is already fixed, so feedback no longer affects it | Hiding the score after the post-test too |
+| Accent-insensitive scoring; `accentCorrect` recorded **separately and reported descriptively only** | Construct validity and invariant 2: the lesson is audio and never teaches where a written accent goes (all accent-mark references were removed), so accents can't be a learning outcome | Exact-match scoring, which fails a learner for something never taught |
+| Per-item `latencyMs`, as in lesson prompts | Judgments of learning (Koriat & Bjork 2005): latency is an objective fluency signal beside the accuracy score | Accuracy only |
+| Participant code, typed once, stored in `lt_participant`, in every export | Ethics (data minimization): a code pairs pre with post without identifying anyone | Names or emails (identifying); fully anonymous (pre and post can't be paired) |
+| Export is "Copy my results" (compact JSON) plus a `.json` download; no backend | Ethics / privacy, as committed in the proposal: the learner decides when data leaves the device | A server or analytics endpoint collecting results automatically |
+| Revised items (above) | Construct validity and invariant 2: an item must measure the category it's in | Keeping "special", "moment", and scoring identical spellings |
+
+### Export shape
+
+```
+{ participant, phase: "pre"|"post", build, startedAt, finishedAt,
+  items: [{ id, type, identical?, prompt, expected, given, correct,
+            accentCorrect, latencyMs }],
+  score: { transfer, trained, control, attention: { n, correct, accentCorrect } } }
+```
+
+`accentCorrect` is true only when the answer is also `correct`.
+Matching ignores case, spacing and punctuation. An empty Enter does
+nothing; "I don't know" records `given: ""`. Every finished
+administration is also kept in `lt_quiz_results`, so "Copy again" works
+from the intro. Leaving midway saves nothing.
+
+### Known limits
+
+- **Modality mismatch.** The lesson is audio-first; the assessment is
+  text, because typed production needs a screen. Modality principle (Mayer
+  & Moreno 2002): the quiz presents visually what the lesson taught by
+  ear. No quiz audio exists yet, deliberately. The next step would be
+  spoken prompts with a typed answer.
+- **Not measured by typing:** the -al stress shift (Module 2 is
+  pronunciation), the vowels (Module 0), negation (37–38).
+- **`latencyMs` includes typing time**, so it isn't directly comparable
+  with lesson-prompt latency, which ends at a single press.
+- Autocorrect, autocapitalize and spellcheck are off on the answer field,
+  so a phone can't "fix" Spanish into English.
 
 ---
 

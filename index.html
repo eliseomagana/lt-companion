@@ -49,6 +49,7 @@
     <button id="btn-start" class="btn-primary">Start Lesson →</button>
     <button id="btn-continue" class="btn-secondary hidden">Continue from where I left off</button>
     <button id="btn-modules" class="btn-secondary">Browse modules</button>
+    <button id="btn-quiz" class="btn-secondary">Take the assessment</button>
 
     <p class="kb-hint">
       Press <kbd>Space</kbd> to advance &nbsp;·&nbsp; <kbd>Y</kbd> / <kbd>M</kbd> / <kbd>N</kbd> to rate
@@ -174,6 +175,71 @@
     </p>
 
     <div id="modules-list"></div>
+  </section>
+
+  <!-- ── ASSESSMENT SCREEN ─────────────────────────── -->
+  <!-- Text on purpose: typed production needs a screen. Own state; never
+       touches the lesson, the media session, or lessonAudio. -->
+  <section id="screen-quiz" class="screen">
+    <div class="header-row">
+      <p class="wordmark"><span>LT</span> Companion · Spanish</p>
+      <button id="btn-quiz-exit" class="btn-chip">← Exit</button>
+    </div>
+
+    <!-- Intro: participant code and which administration -->
+    <div id="quiz-intro" class="quiz-view">
+      <div class="card">
+        <h2>Assessment</h2>
+        <p class="quiz-lead">
+          13 short items. For each English word or phrase, type it in Spanish.
+          Please don't look anything up. Not knowing is useful data, so just
+          choose "I don't know" and move on.
+        </p>
+
+        <label class="quiz-label" for="quiz-participant">Participant code</label>
+        <input id="quiz-participant" class="quiz-input" type="text" maxlength="40"
+               autocomplete="off" autocapitalize="characters" spellcheck="false"
+               placeholder="e.g. P03" />
+        <p id="quiz-participant-error" class="quiz-error" role="alert"></p>
+
+        <fieldset class="quiz-phase">
+          <legend class="quiz-label">Which assessment is this?</legend>
+          <label><input type="radio" name="quiz-phase" value="pre" checked /> Before the lessons</label>
+          <label><input type="radio" name="quiz-phase" value="post" /> After the lessons</label>
+        </fieldset>
+
+        <div id="quiz-history" class="quiz-history"></div>
+      </div>
+      <button id="btn-quiz-begin" class="btn-primary">Begin →</button>
+    </div>
+
+    <!-- One item at a time -->
+    <div id="quiz-question" class="quiz-view hidden">
+      <form id="quiz-form" class="card quiz-card" autocomplete="off">
+        <span id="quiz-count" class="module-tag"></span>
+        <p class="quiz-ask">How do you say</p>
+        <p id="quiz-prompt" class="prompt-display"></p>
+        <label class="quiz-label" for="quiz-answer">In Spanish</label>
+        <!-- No autocorrect: a phone "fixing" Spanish into English would corrupt the answer -->
+        <input id="quiz-answer" class="quiz-input quiz-answer" type="text" lang="es"
+               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+        <p class="quiz-tip">Accent marks are optional.</p>
+        <button type="submit" class="btn-primary">Next →</button>
+        <button type="button" id="btn-quiz-skip" class="btn-secondary">I don't know</button>
+      </form>
+    </div>
+
+    <!-- Done: export -->
+    <div id="quiz-results" class="quiz-view hidden">
+      <div class="card">
+        <h2 id="quiz-results-title"></h2>
+        <div id="quiz-results-body"></div>
+      </div>
+      <button id="btn-quiz-copy" class="btn-primary">Copy my results</button>
+      <button id="btn-quiz-download" class="btn-secondary">Download results (.json)</button>
+      <p id="quiz-export-status" class="quiz-status" aria-live="polite"></p>
+      <button id="btn-quiz-done" class="btn-secondary">Back to start</button>
+    </div>
   </section>
 
   <!-- ── SUMMARY SCREEN ────────────────────────────── -->

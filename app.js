@@ -30,14 +30,14 @@ For Spanish, you're going to unlearn it. Five sounds. Always the same.`,
     type: "vowel",
     vowelLetter: "A",
     audioSrc: "audio/vowel_a.mp3",
-    caption: `The Spanish A. Always "{{es:A}}" like the sound a doctor asks you to make. Open, from the back of the throat. Not like the "A" in "face" or the "A" in "about." Just: {{es:ah}}. Examples: {{es:casa}} {{pause}} {{es:ah}} {{pause}} {{es:gracias}} {{pause}} {{es:ah}}. Every single time.`,
+    caption: `The Spanish A. Always "{{es:A}}" like the sound a doctor asks you to make. Open, from the back of the throat. Not like the "A" in "face" or the "A" in "about." Just: {{es:ah}}. Examples: {{es:casa}} {{pause}} {{es:ah}} or {{pause}} {{es:gracias}} {{pause}} {{es:ah}}. Every single time.`,
   },
   {
     id: "vowel_e",
     type: "vowel",
     vowelLetter: "E",
     audioSrc: "audio/vowel_e.mp3",
-    caption: `The Spanish E. Always "eh," like the "e" in "bed." Short and clean. Not "ee" like "he." Not "ay" like "they." Just: eh. Examples: "leche": eh. "nombre": eh. Consistent every time.`,
+    caption: `The Spanish E. Always {{es:E}} like the {{en:eh}} in "bed." Short and clean. Not "ee" as in "he,"  or "a" as in "they." Just {{es:E}} Examples: {{es:LECHE}} or {{es:nombre}}. {{pause}} {{es:E}} Consistent every time.`,
   },
   {
     id: "vowel_i",
@@ -419,7 +419,7 @@ function saveSpeed(v) {
 // ── BUILD STAMP ───────────────────────────────────────────
 // Bump this whenever behavior changes. The debug panel prints it so
 // you can tell instantly whether the browser served a cached file.
-const BUILD = "2026-11-11 · pause markers + review edits";
+const BUILD = "2026-11-28 · pre/post assessment";
 
 // ── TIMING ────────────────────────────────────────────────
 // Language Transfer's own recordings leave roughly 3–5s of silence
@@ -578,6 +578,7 @@ const screen = {
   answer:  document.getElementById("screen-answer"),
   summary: document.getElementById("screen-summary"),
   modules: document.getElementById("screen-modules"),
+  quiz:    document.getElementById("screen-quiz"),
 };
 
 const els = {
@@ -1357,6 +1358,312 @@ lessonAudio.addEventListener("ended", () => dbg("⏹ audio ended"));
 lessonAudio.addEventListener("error", () => dbg("❌ audio error", lessonAudio.src.split("/").pop()));
 document.addEventListener("visibilitychange", () =>
   dbg("👁 visibility", document.visibilityState));
+
+// ── ASSESSMENT (pre/post) ─────────────────────────────────
+// A separate screen with its own state: it never touches the lesson
+// queue, the media session, or lessonAudio. CLAUDE.md "Assessment" records
+// the course concept behind each choice here and what was turned down.
+//
+//   transfer  rule taught, word never heard in any lesson: did it generalize?
+//   trained   drilled verbatim in the lesson: memorized?
+//   control   real Spanish patterns the lesson never teaches: any gain here
+//             is test-retest artifact, the baseline that justifies giving
+//             the same form twice
+//   identical Spanish spelled exactly like the English, so typing can't
+//             fail. Reported as an attention check, never scored.
+const QUIZ_ITEMS = [
+  { id: "q_education",      type: "transfer", prompt: "education",       expected: "educación" },
+  { id: "q_celebration",    type: "transfer", prompt: "celebration",     expected: "celebración" },
+  { id: "q_spiritual",      type: "transfer", prompt: "spiritual",       expected: "espiritual" },
+  { id: "q_capital",        type: "transfer", prompt: "capital",         expected: "capital", identical: true },
+  { id: "q_fantastic",      type: "transfer", prompt: "fantastic",       expected: "fantástico" },
+  { id: "q_need_to_speak",  type: "transfer", prompt: "I need to speak", expected: "necesito hablar" },
+  { id: "q_station",        type: "trained",  prompt: "station",         expected: "estación" },
+  { id: "q_animal",         type: "trained",  prompt: "animal",          expected: "animal", identical: true },
+  { id: "q_public",         type: "trained",  prompt: "public",          expected: "público" },
+  { id: "q_want_to_speak",  type: "trained",  prompt: "I want to speak", expected: "quiero hablar" },
+  { id: "q_university",     type: "control",  prompt: "university",      expected: "universidad" },
+  { id: "q_exactly",        type: "control",  prompt: "exactly",         expected: "exactamente" },
+  { id: "q_famous",         type: "control",  prompt: "famous",          expected: "famoso" },
+];
+
+// Case, spacing and punctuation never count. Accents are scored on their
+// own: the lesson is audio and never teaches where a written accent goes.
+function quizNormalize(s, keepAccents) {
+  let t = String(s).toLowerCase().replace(/[.,;:!?¡¿"'()]/g, " ").replace(/\s+/g, " ").trim();
+  t = t.normalize("NFD");
+  if (!keepAccents) t = t.replace(/\p{M}/gu, "");
+  return t.normalize("NFC");
+}
+
+function scoreAnswer(given, expected) {
+  const correct = given.trim() !== "" && quizNormalize(given) === quizNormalize(expected);
+  return { correct, accentCorrect: correct && quizNormalize(given, true) === quizNormalize(expected, true) };
+}
+
+function quizScore(items) {
+  const score = {};
+  for (const k of ["transfer", "trained", "control", "attention"]) score[k] = { n: 0, correct: 0, accentCorrect: 0 };
+  for (const it of items) {
+    const s = score[it.identical ? "attention" : it.type];
+    s.n++;
+    if (it.correct) s.correct++;
+    if (it.accentCorrect) s.accentCorrect++;
+  }
+  return score;
+}
+
+function shuffled(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Results stay on this device until the learner chooses to send them.
+function loadParticipant() {
+  try { return localStorage.getItem("lt_participant") || ""; } catch { return ""; }
+}
+function saveParticipant(code) {
+  try { localStorage.setItem("lt_participant", code); } catch {}
+}
+function loadQuizResults() {
+  try { return JSON.parse(localStorage.getItem("lt_quiz_results") || "[]"); } catch { return []; }
+}
+function saveQuizResult(result) {
+  try {
+    const all = loadQuizResults();
+    all.push(result);
+    localStorage.setItem("lt_quiz_results", JSON.stringify(all));
+  } catch {}
+}
+
+const quiz = {
+  participant: "",
+  phase: "pre",
+  order: [],
+  index: 0,
+  shownAt: 0,
+  startedAt: null,
+  answers: [],
+  result: null,
+};
+
+const qel = {
+  intro:       document.getElementById("quiz-intro"),
+  question:    document.getElementById("quiz-question"),
+  results:     document.getElementById("quiz-results"),
+  participant: document.getElementById("quiz-participant"),
+  participantError: document.getElementById("quiz-participant-error"),
+  history:     document.getElementById("quiz-history"),
+  form:        document.getElementById("quiz-form"),
+  count:       document.getElementById("quiz-count"),
+  prompt:      document.getElementById("quiz-prompt"),
+  answer:      document.getElementById("quiz-answer"),
+  resultsTitle:document.getElementById("quiz-results-title"),
+  resultsBody: document.getElementById("quiz-results-body"),
+  exportStatus:document.getElementById("quiz-export-status"),
+};
+
+function showQuizView(name) {
+  for (const v of ["intro", "question", "results"]) qel[v].classList.toggle("hidden", v !== name);
+  window.scrollTo(0, 0);
+}
+
+const phaseRadios = () => [...document.querySelectorAll('input[name="quiz-phase"]')];
+
+// Default to "after" once this participant has a "before" on this device.
+// Either can still be chosen, so a grader can try both.
+function refreshQuizIntro() {
+  const code = qel.participant.value.trim();
+  const mine = loadQuizResults().filter((r) => r.participant === code);
+  const phase = mine.some((r) => r.phase === "pre") && !mine.some((r) => r.phase === "post") ? "post" : "pre";
+  phaseRadios().forEach((r) => { r.checked = r.value === phase; });
+
+  qel.history.replaceChildren();
+  if (!code || !mine.length) return;
+  qel.history.append(el("p", "quiz-label", "Completed on this device"));
+  mine.forEach((r) => {
+    const row = el("div", "quiz-history-row");
+    const when = new Date(r.finishedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const copy = el("button", "btn-chip", "Copy again");
+    copy.type = "button";
+    copy.addEventListener("click", () => copyQuizResult(r, copy));
+    row.append(el("span", null, `${r.phase === "pre" ? "Before" : "After"} the lessons · ${when}`), copy);
+    qel.history.append(row);
+  });
+}
+
+function openQuiz() {
+  qel.participant.value = loadParticipant();
+  qel.participantError.textContent = "";
+  refreshQuizIntro();
+  showScreen("quiz");
+  showQuizView("intro");
+}
+
+function beginQuiz() {
+  const code = qel.participant.value.trim();
+  if (!code) {
+    qel.participantError.textContent = "Enter your participant code so your results can be matched up.";
+    qel.participant.focus();
+    return;
+  }
+  saveParticipant(code);
+  quiz.participant = code;
+  quiz.phase = phaseRadios().find((r) => r.checked).value;
+  quiz.order = shuffled(QUIZ_ITEMS);
+  quiz.index = 0;
+  quiz.answers = [];
+  quiz.result = null;
+  quiz.startedAt = new Date().toISOString();
+  showQuizView("question");
+  showQuizItem();
+}
+
+function showQuizItem() {
+  const item = quiz.order[quiz.index];
+  qel.count.textContent = `${quiz.index + 1} / ${quiz.order.length}`;
+  qel.prompt.textContent = `"${item.prompt}"`;
+  qel.answer.value = "";
+  qel.answer.focus();
+  // Same idea as lesson prompts: time from seeing the item to answering.
+  quiz.shownAt = performance.now();
+}
+
+function submitQuizAnswer(given) {
+  const item = quiz.order[quiz.index];
+  const { correct, accentCorrect } = scoreAnswer(given, item.expected);
+  quiz.answers.push({
+    id: item.id,
+    type: item.type,
+    ...(item.identical ? { identical: true } : {}),
+    prompt: item.prompt,
+    expected: item.expected,
+    given: given.trim(),
+    correct,
+    accentCorrect,
+    latencyMs: Math.round(performance.now() - quiz.shownAt),
+  });
+  quiz.index++;
+  if (quiz.index < quiz.order.length) showQuizItem();
+  else finishQuiz();
+}
+
+function finishQuiz() {
+  quiz.result = {
+    participant: quiz.participant,
+    phase: quiz.phase,
+    build: BUILD,
+    startedAt: quiz.startedAt,
+    finishedAt: new Date().toISOString(),
+    items: quiz.answers,
+    score: quizScore(quiz.answers),
+  };
+  saveQuizResult(quiz.result);
+  renderQuizResults();
+  showQuizView("results");
+}
+
+// No feedback after "before": a score or corrections would turn the
+// pre-test into a lesson and invite looking words up.
+function renderQuizResults() {
+  const r = quiz.result;
+  qel.exportStatus.textContent = "";
+  qel.resultsBody.replaceChildren();
+  if (r.phase === "pre") {
+    qel.resultsTitle.textContent = "All done, thank you";
+    qel.resultsBody.append(el("p", "quiz-lead",
+      "Your answers are saved on this device only. Copy or download them below " +
+      "and send them to the researcher."));
+    return;
+  }
+  qel.resultsTitle.textContent = "Your results";
+  const rows = [
+    ["New words, taught patterns", r.score.transfer],
+    ["Words from the lessons", r.score.trained],
+    ["Patterns not in the lessons", r.score.control],
+  ];
+  rows.forEach(([label, s]) => {
+    const row = el("div", "stat-row");
+    row.append(el("span", null, label), el("strong", null, `${s.correct} / ${s.n}`));
+    qel.resultsBody.append(row);
+  });
+  qel.resultsBody.append(el("p", "quiz-lead",
+    "Copy or download your answers below and send them to the researcher."));
+}
+
+function quizFileName(r) {
+  const safe = r.participant.replace(/[^\w-]+/g, "_");
+  return `lt-assessment-${safe}-${r.phase}-${r.finishedAt.slice(0, 10)}.json`;
+}
+
+// Compact JSON: it's pasted into a message, not read.
+async function copyQuizResult(r, button) {
+  const text = JSON.stringify(r);
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch {
+    // Older browsers and some in-app webviews: fall back to a hidden textarea.
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.append(ta);
+    ta.select();
+    try { ok = document.execCommand("copy"); } catch {}
+    ta.remove();
+  }
+  const msg = ok ? "Copied. Paste it into your message to the researcher."
+                 : "Couldn't copy here. Use Download instead.";
+  if (button && button !== els.quizCopy) { button.textContent = ok ? "Copied" : "Copy failed"; return; }
+  qel.exportStatus.textContent = msg;
+}
+
+function downloadQuizResult(r) {
+  const blob = new Blob([JSON.stringify(r, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = quizFileName(r);
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  qel.exportStatus.textContent = `Saved as ${a.download}.`;
+}
+
+function exitQuiz() {
+  const midway = !qel.question.classList.contains("hidden") && quiz.answers.length > 0;
+  if (midway && !confirm("Leave the assessment? Your answers so far won't be saved.")) return;
+  updateContinueBtn();
+  showScreen("start");
+}
+
+els.quizCopy = document.getElementById("btn-quiz-copy");
+
+document.getElementById("btn-quiz").addEventListener("click", openQuiz);
+document.getElementById("btn-quiz-begin").addEventListener("click", beginQuiz);
+document.getElementById("btn-quiz-exit").addEventListener("click", exitQuiz);
+document.getElementById("btn-quiz-done").addEventListener("click", exitQuiz);
+qel.participant.addEventListener("input", () => {
+  qel.participantError.textContent = "";
+  refreshQuizIntro();
+});
+qel.form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  // An empty Enter is usually a slip, not a choice; "I don't know" is explicit.
+  if (!qel.answer.value.trim()) { qel.answer.focus(); return; }
+  submitQuizAnswer(qel.answer.value);
+});
+document.getElementById("btn-quiz-skip").addEventListener("click", () => submitQuizAnswer(""));
+els.quizCopy.addEventListener("click", () => copyQuizResult(quiz.result, els.quizCopy));
+document.getElementById("btn-quiz-download").addEventListener("click", () => downloadQuizResult(quiz.result));
 
 // ── INIT ─────────────────────────────────────────────────
 (function init() {
