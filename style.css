@@ -702,6 +702,67 @@ p { color: var(--muted); font-size: 0.95rem; }
 
 .quiz-tip { font-size: .75rem; text-align: center; }
 
+.quiz-replay { align-self: center; }
+
+/* Accent keys: one row under the field, big enough to hit on a phone */
+.accent-keys {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: .35rem;
+}
+
+.accent-key {
+  min-height: 2.6rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface2);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+
+.accent-key:hover { border-color: var(--accent); }
+.accent-key:active { transform: scale(.94); }
+
+.quiz-total {
+  margin: .25rem 0 1rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.quiz-review { margin-top: 1rem; }
+
+.quiz-review summary { cursor: pointer; color: var(--accent); font-size: .9rem; font-weight: 600; }
+
+.quiz-review-list {
+  list-style: none;
+  margin-top: .6rem;
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+}
+
+.quiz-review-list li {
+  display: grid;
+  grid-template-columns: 1.2rem 1fr;
+  column-gap: .5rem;
+  padding: .45rem .6rem;
+  border-radius: 10px;
+  background: var(--surface2);
+  font-size: .85rem;
+  color: var(--text);
+}
+
+.quiz-review-mark { grid-row: span 3; font-weight: 700; }
+.quiz-review-list .is-right .quiz-review-mark { color: var(--got); }
+.quiz-review-list .is-wrong .quiz-review-mark { color: var(--missed); }
+.quiz-review-prompt { color: var(--muted); font-size: .75rem; }
+.quiz-review-given { font-weight: 600; }
+.quiz-review-expected { color: var(--muted); }
+.quiz-review-expected:empty { display: none; }
+
 .quiz-status { min-height: 1.2em; font-size: .85rem; text-align: center; color: var(--text); }
 
 /* ── MODULES SCREEN ───────────────────────────────────── */

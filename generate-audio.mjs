@@ -48,6 +48,7 @@ if (!fs.existsSync(path.join(ROOT, "app.js"))) {
 const AUDIO_DIR = path.join(ROOT, "audio");
 const ANSWER_DIR = path.join(AUDIO_DIR, "answers");
 const UI_DIR = path.join(AUDIO_DIR, "ui");
+const QUIZ_DIR = path.join(AUDIO_DIR, "quiz");
 const MANIFEST = path.join(ROOT, ".audio-manifest.json");
 
 const args = process.argv.slice(2);
@@ -151,6 +152,13 @@ function loadItems() {
   const m = src.match(/const LESSON_ITEMS = (\[[\s\S]*?\n\];)/);
   if (!m) throw new Error("Could not find LESSON_ITEMS in app.js");
   return eval(m[1].slice(0, -1));
+}
+
+// The assessment's items, for its spoken prompts. Optional: no quiz, no jobs.
+function loadQuizItems() {
+  const src = fs.readFileSync(path.join(ROOT, "app.js"), "utf8");
+  const m = src.match(/const QUIZ_ITEMS = (\[[\s\S]*?\n\];)/);
+  return m ? eval(m[1].slice(0, -1)) : [];
 }
 
 // ── Build the spoken script for one item ──────────────────────────────
@@ -321,6 +329,7 @@ try { manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf8")); } catch {}
 
 fs.mkdirSync(ANSWER_DIR, { recursive: true });
 fs.mkdirSync(UI_DIR, { recursive: true });
+fs.mkdirSync(QUIZ_DIR, { recursive: true });
 
 let made = 0, skipped = 0, failed = 0;
 
@@ -347,6 +356,15 @@ const jobs = [
     plain: text,
     ssml: buildCueSsml(text),
     dest: path.join(UI_DIR, `cue_${name}.mp3`),
+  }))),
+  // Assessment prompts: the same "How do you say" cue as lesson prompts,
+  // plain English, so the quiz asks the way the lesson does.
+  ...(ANSWERS_ONLY ? [] : loadQuizItems().map((q) => ({
+    id: q.id,
+    key: `quiz/${q.id}`,
+    plain: `How do you say: ${q.prompt}`,
+    ssml: buildCueSsml(`How do you say: ${q.prompt}`),
+    dest: path.join(QUIZ_DIR, `${q.id}.mp3`),
   }))),
 ];
 

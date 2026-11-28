@@ -419,7 +419,7 @@ function saveSpeed(v) {
 // ── BUILD STAMP ───────────────────────────────────────────
 // Bump this whenever behavior changes. The debug panel prints it so
 // you can tell instantly whether the browser served a cached file.
-const BUILD = "2026-11-28 · pre/post assessment";
+const BUILD = "2026-11-28 · spoken quiz prompts + sound scoring";
 
 // ── TIMING ────────────────────────────────────────────────
 // Language Transfer's own recordings leave roughly 3–5s of silence
@@ -1396,17 +1396,47 @@ function quizNormalize(s, keepAccents) {
   return t.normalize("NFC");
 }
 
+// What an answer sounds like in Mexican Spanish. Learners mostly HEARD
+// these words, so any Spanish spelling of the right sounds is the word:
+// necesito / nesesito, hablar / ablar, quiero / kiero, público / publiko.
+// English-style spellings ("ee", "oo") are not Spanish spellings and don't
+// count. Both sides go through the same mapping, so it only has to be
+// consistent, not phonetically complete.
+function soundKey(s) {
+  return quizNormalize(String(s).toLowerCase().replace(/ñ/g, "ny"))
+    .replace(/ch/g, "§")            // keep ch while h is dropped
+    .replace(/h/g, "")              // h is silent
+    .replace(/§/g, "ch")
+    .replace(/qu(?=[ei])/g, "k")
+    .replace(/gu(?=[ei])/g, "g")
+    .replace(/g(?=[ei])/g, "j")     // ge, gi sound like je, ji
+    .replace(/c(?=[ei])/g, "s")     // ce, ci = se, si in Latin America
+    .replace(/c(?!h)/g, "k")
+    .replace(/q/g, "k")
+    .replace(/z/g, "s")
+    .replace(/x/g, "ks")
+    .replace(/v/g, "b")
+    .replace(/ll/g, "y")
+    .replace(/y/g, "i")
+    .replace(/([^r])\1+/g, "$1");  // doubled letters sound single; rr is its own sound
+}
+
+// Three levels, reported separately: sounds right (the headline: what the
+// audio lesson teaches), spelled right, accent right.
 function scoreAnswer(given, expected) {
-  const correct = given.trim() !== "" && quizNormalize(given) === quizNormalize(expected);
-  return { correct, accentCorrect: correct && quizNormalize(given, true) === quizNormalize(expected, true) };
+  const blank = given.trim() === "";
+  const soundCorrect = !blank && soundKey(given) === soundKey(expected);
+  const correct = !blank && quizNormalize(given) === quizNormalize(expected);
+  return { soundCorrect, correct, accentCorrect: correct && quizNormalize(given, true) === quizNormalize(expected, true) };
 }
 
 function quizScore(items) {
   const score = {};
-  for (const k of ["transfer", "trained", "control", "attention"]) score[k] = { n: 0, correct: 0, accentCorrect: 0 };
+  for (const k of ["transfer", "trained", "control", "attention"]) score[k] = { n: 0, soundCorrect: 0, correct: 0, accentCorrect: 0 };
   for (const it of items) {
     const s = score[it.identical ? "attention" : it.type];
     s.n++;
+    if (it.soundCorrect) s.soundCorrect++;
     if (it.correct) s.correct++;
     if (it.accentCorrect) s.accentCorrect++;
   }
@@ -1445,7 +1475,7 @@ const quiz = {
   phase: "pre",
   order: [],
   index: 0,
-  shownAt: 0,
+  answerFrom: null,   // when the spoken prompt finished: latency starts here
   startedAt: null,
   answers: [],
   result: null,
@@ -1523,19 +1553,44 @@ function beginQuiz() {
   showQuizItem();
 }
 
+// The prompt is spoken, as in the lesson ("How do you say: …"), through its
+// own element: the quiz never touches lessonAudio or the media session.
+const quizAudio = new Audio();
+let quizPromptToken = 0;
+
+function playQuizPrompt(item, startsClock) {
+  const token = ++quizPromptToken;
+  const finished = () => {
+    if (token === quizPromptToken && startsClock && quiz.answerFrom === null)
+      quiz.answerFrom = performance.now();
+  };
+  quizAudio.pause();
+  quizAudio.src = `audio/quiz/${item.id}.mp3`;
+  quizAudio.onended = finished;
+  quizAudio.onerror = finished;  // no audio: the on-screen prompt still works
+  quizAudio.play().catch((e) => { if (e.name !== "AbortError") finished(); });
+}
+
+function stopQuizAudio() {
+  quizPromptToken++;
+  quizAudio.pause();
+}
+
 function showQuizItem() {
   const item = quiz.order[quiz.index];
   qel.count.textContent = `${quiz.index + 1} / ${quiz.order.length}`;
   qel.prompt.textContent = `"${item.prompt}"`;
   qel.answer.value = "";
   qel.answer.focus();
-  // Same idea as lesson prompts: time from seeing the item to answering.
-  quiz.shownAt = performance.now();
+  quiz.answerFrom = null;
+  playQuizPrompt(item, true);
 }
 
 function submitQuizAnswer(given) {
   const item = quiz.order[quiz.index];
-  const { correct, accentCorrect } = scoreAnswer(given, item.expected);
+  const { soundCorrect, correct, accentCorrect } = scoreAnswer(given, item.expected);
+  const now = performance.now();
+  stopQuizAudio();
   quiz.answers.push({
     id: item.id,
     type: item.type,
@@ -1543,9 +1598,12 @@ function submitQuizAnswer(given) {
     prompt: item.prompt,
     expected: item.expected,
     given: given.trim(),
+    soundCorrect,
     correct,
     accentCorrect,
-    latencyMs: Math.round(performance.now() - quiz.shownAt),
+    // Like lesson prompts, timed from the end of the spoken prompt. An
+    // answer submitted before the prompt finished records 0.
+    latencyMs: quiz.answerFrom === null ? 0 : Math.round(now - quiz.answerFrom),
   });
   quiz.index++;
   if (quiz.index < quiz.order.length) showQuizItem();
@@ -1580,7 +1638,13 @@ function renderQuizResults() {
       "and send them to the researcher."));
     return;
   }
+  // After the post-test nothing is left to protect, so the learner gets
+  // the score and a review of every item. Scored on sound, the same way
+  // as the headline result.
   qel.resultsTitle.textContent = "Your results";
+  const all = r.items.filter((it) => !it.identical);
+  const right = all.filter((it) => it.soundCorrect).length;
+  qel.resultsBody.append(el("p", "quiz-total", `${right} / ${all.length} sounded right`));
   const rows = [
     ["New words, taught patterns", r.score.transfer],
     ["Words from the lessons", r.score.trained],
@@ -1588,11 +1652,26 @@ function renderQuizResults() {
   ];
   rows.forEach(([label, s]) => {
     const row = el("div", "stat-row");
-    row.append(el("span", null, label), el("strong", null, `${s.correct} / ${s.n}`));
+    row.append(el("span", null, label), el("strong", null, `${s.soundCorrect} / ${s.n}`));
     qel.resultsBody.append(row);
   });
-  qel.resultsBody.append(el("p", "quiz-lead",
-    "Copy or download your answers below and send them to the researcher."));
+
+  const review = el("details", "quiz-review");
+  review.append(el("summary", null, "Review each answer"));
+  const list = el("ul", "quiz-review-list");
+  r.items.forEach((it) => {
+    const li = el("li", it.soundCorrect ? "is-right" : "is-wrong");
+    li.append(
+      el("span", "quiz-review-mark", it.soundCorrect ? "✓" : "✗"),
+      el("span", "quiz-review-prompt", it.prompt),
+      el("span", "quiz-review-given", it.given || "(no answer)"),
+      el("span", "quiz-review-expected",
+        it.soundCorrect && it.given.toLowerCase() === it.expected ? "" : `→ ${it.expected}`));
+    list.append(li);
+  });
+  review.append(list);
+  qel.resultsBody.append(review,
+    el("p", "quiz-lead", "Copy or download your answers below and send them to the researcher."));
 }
 
 function quizFileName(r) {
@@ -1641,6 +1720,7 @@ function downloadQuizResult(r) {
 function exitQuiz() {
   const midway = !qel.question.classList.contains("hidden") && quiz.answers.length > 0;
   if (midway && !confirm("Leave the assessment? Your answers so far won't be saved.")) return;
+  stopQuizAudio();
   updateContinueBtn();
   showScreen("start");
 }
@@ -1662,6 +1742,23 @@ qel.form.addEventListener("submit", (e) => {
   submitQuizAnswer(qel.answer.value);
 });
 document.getElementById("btn-quiz-skip").addEventListener("click", () => submitQuizAnswer(""));
+document.getElementById("btn-quiz-replay").addEventListener("click", () => {
+  playQuizPrompt(quiz.order[quiz.index], false);  // replays never restart the clock
+  qel.answer.focus();
+});
+
+// Accent keys insert at the cursor. Cancelling pointerdown keeps focus in
+// the field, so a phone's own keyboard stays open.
+document.querySelectorAll(".accent-key").forEach((key) => {
+  key.addEventListener("pointerdown", (e) => e.preventDefault());
+  key.addEventListener("click", () => {
+    const input = qel.answer;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    input.setRangeText(key.dataset.char, start, end, "end");
+    input.focus();
+  });
+});
 els.quizCopy.addEventListener("click", () => copyQuizResult(quiz.result, els.quizCopy));
 document.getElementById("btn-quiz-download").addEventListener("click", () => downloadQuizResult(quiz.result));
 

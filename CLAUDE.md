@@ -45,6 +45,7 @@ HTTPS, or deploy.
 | `audio/answers/*.mp3` | One clip per `prompt`: the Spanish answer, in `es-MX-JorgeNeural`. Filename is the item id. |
 | `audio/ui/cue_*.mp3` | Spoken interface cues ("How'd you do?", "Got it.", "We'll come back to that."). |
 | `audio/ui/wait_*.wav` | The soft wait sound for each response window. Its length *is* the timeout. |
+| `audio/quiz/*.mp3` | Spoken assessment prompts ("How do you say: …"), one per `QUIZ_ITEMS` id. |
 | `generate-audio.mjs` | Generates the real audio from `LESSON_ITEMS` via Azure/OpenAI TTS, plus the cues. |
 | `generate-sounds.mjs` | Synthesizes the wait sounds locally. No API. |
 | `pronunciations.json` | Pronunciation dictionary: fixes a written fragment everywhere it's spoken. |
@@ -283,10 +284,12 @@ sine-tone clips (`prompt_typical`, `prompt_communication`,
 
 An in-app screen, reached from **Take the assessment** on the start screen
 so a grader never has to finish the lessons to reach it. Same 13 items pre
-and post, shuffled per administration. Learners type the Spanish. Code is
-the `ASSESSMENT` section of `app.js`: its own state (`quiz`), its own
-screen; it never touches the lesson queue, the media session, or
-`lessonAudio`.
+and post, shuffled per administration. Each prompt is **spoken** in
+English ("How do you say: …", the lesson's own cue) and shown on screen;
+learners **type** the Spanish, which is scored on **how it sounds**. Code
+is the `ASSESSMENT` section of `app.js`: its own state (`quiz`), its own
+screen and its own `quizAudio` element; it never touches the lesson queue,
+the media session, or `lessonAudio`.
 
 ### Item set
 
@@ -320,13 +323,18 @@ but its Spanish is never given or asked, so it stays transfer.
 | Decision | Course concept | Rejected alternative |
 |---|---|---|
 | Assessment is a screen inside the app | Ethics / privacy: the data never leaves the device unless the learner sends it; and the assessment is part of the experience a grader enters | Google Forms: reads as bolted on, and sends responses to a third party by default |
-| Learners **type** the Spanish | Transfer-appropriate processing (Morris, Bransford & Franks 1977): test the processing the lesson trains, which is production. Construct validity (Messick 1989) | Multiple choice: tests recognition, a different construct from the one taught |
+| Learners produce the Spanish, not pick it | Transfer-appropriate processing (Morris, Bransford & Franks 1977): test the processing the lesson trains, which is production. Construct validity (Messick 1989) | Multiple choice: tests recognition, a different construct from the one taught |
+| The prompt is **spoken**, in English, as in the lesson, with replay | Transfer-appropriate processing: the lesson cues with a spoken English prompt, so the test does too | Text-only prompt (first version): a visual cue for an aural skill |
+| The answer is **typed** | Practicality and ethics: typing needs no recording, so no voice data | Spoken answers via speech recognition: the browser recognizer sends audio to Google (breaks the privacy commitment), Azure would expose the key in the page, and both are unreliable on beginner accents. Recorded spoken answers scored by a person: closest match, but voice recordings need explicit consent; deferred to future work |
+| Scored on **sound** (`soundCorrect` is the headline) | Construct validity and invariant 2: learners mostly *heard* these words, and Spanish spelling of c/s/z, b/v, silent h, qu/k is never taught, so "nesesito ablar" has learned the word | Spelling-exact scoring (first version), which failed nearly every item for spelling alone |
+| Optional accent keys (á é í ó ú ü ñ) below the field | Accessibility: not every keyboard or learner can produce these; and lower extraneous cognitive load (Sweller 1988) than hunting for long-press menus | Relying on each device's hidden accent input; requiring accents |
+| Between items: neutral progress only (1 / 13), no right/wrong | Testing effect (Roediger & Karpicke 2006): per-item feedback teaches mid-test and changes later answers | Right/wrong after each item |
 | Transfer / trained / control split | Construct validity: high trained + low transfer means memorization, not generalization; controls give a within-person baseline | Transfer items only: can't tell memorizing from generalizing, and no baseline for retest gain |
 | Identical form pre and post, order shuffled | Testing effect (Roediger & Karpicke 2006) is absorbed by the control items; shuffling removes order effects | Parallel A/B forms: with 13 items their difficulty can't be matched, which adds a form confound |
 | **No feedback on the pre-test**, not even a score | Testing effect / retrieval practice (Roediger & Karpicke 2006): feedback turns measurement into instruction, and invites looking words up | Showing the score or corrections after the pre-test |
-| Post-test shows the score by category | The pre/post comparison is already fixed, so feedback no longer affects it | Hiding the score after the post-test too |
+| Post-test shows the sound score (total and by category) and a review of every answer | Nothing remains to protect once the post-test is done, so feedback can serve the learner (and lets a grader see it by choosing "After the lessons") | Hiding all results after the post-test too |
 | Accent-insensitive scoring; `accentCorrect` recorded **separately and reported descriptively only** | Construct validity and invariant 2: the lesson is audio and never teaches where a written accent goes (all accent-mark references were removed), so accents can't be a learning outcome | Exact-match scoring, which fails a learner for something never taught |
-| Per-item `latencyMs`, as in lesson prompts | Judgments of learning (Koriat & Bjork 2005): latency is an objective fluency signal beside the accuracy score | Accuracy only |
+| Per-item `latencyMs`, timed from the end of the spoken prompt as in lesson prompts | Judgments of learning (Koriat & Bjork 2005): latency is an objective fluency signal beside the accuracy score | Accuracy only |
 | Participant code, typed once, stored in `lt_participant`, in every export | Ethics (data minimization): a code pairs pre with post without identifying anyone | Names or emails (identifying); fully anonymous (pre and post can't be paired) |
 | Export is "Copy my results" (compact JSON) plus a `.json` download; no backend | Ethics / privacy, as committed in the proposal: the learner decides when data leaves the device | A server or analytics endpoint collecting results automatically |
 | Revised items (above) | Construct validity and invariant 2: an item must measure the category it's in | Keeping "special", "moment", and scoring identical spellings |
@@ -335,24 +343,32 @@ but its Spanish is never given or asked, so it stays transfer.
 
 ```
 { participant, phase: "pre"|"post", build, startedAt, finishedAt,
-  items: [{ id, type, identical?, prompt, expected, given, correct,
-            accentCorrect, latencyMs }],
-  score: { transfer, trained, control, attention: { n, correct, accentCorrect } } }
+  items: [{ id, type, identical?, prompt, expected, given, soundCorrect,
+            correct, accentCorrect, latencyMs }],
+  score: { transfer, trained, control,
+           attention: { n, soundCorrect, correct, accentCorrect } } }
 ```
 
-`accentCorrect` is true only when the answer is also `correct`.
-Matching ignores case, spacing and punctuation. An empty Enter does
+Three nested levels: `soundCorrect` (any Spanish spelling of the right
+sounds), `correct` (spelled right, accents ignored), `accentCorrect`
+(also accented right). `soundKey()` maps both answer and expected word
+through the same Mexican-Spanish rules (h silent, b=v, c/z before e/i=s,
+hard c/qu=k, ge/gi=je/ji, ll=y=i, x=ks, doubled letters single except rr),
+so it only has to be consistent. English-style spellings ("ee", "oo")
+are not Spanish spellings and don't count. Matching ignores case, spacing
+and punctuation. A prompt answered before its audio finished records
+`latencyMs: 0`. An empty Enter does
 nothing; "I don't know" records `given: ""`. Every finished
 administration is also kept in `lt_quiz_results`, so "Copy again" works
 from the intro. Leaving midway saves nothing.
 
 ### Known limits
 
-- **Modality mismatch.** The lesson is audio-first; the assessment is
-  text, because typed production needs a screen. Modality principle (Mayer
-  & Moreno 2002): the quiz presents visually what the lesson taught by
-  ear. No quiz audio exists yet, deliberately. The next step would be
-  spoken prompts with a typed answer.
+- **Modality mismatch, now on the output side only.** Prompts are spoken
+  like the lesson's, but answers are typed while the lesson trains
+  speaking. Modality principle (Mayer & Moreno 2002). Sound-based scoring
+  removes the spelling penalty but not the mismatch itself. Named future
+  work: recorded spoken answers scored by a person, with consent.
 - **Not measured by typing:** the -al stress shift (Module 2 is
   pronunciation), the vowels (Module 0), negation (37–38).
 - **`latencyMs` includes typing time**, so it isn't directly comparable

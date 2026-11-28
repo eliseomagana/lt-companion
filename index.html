@@ -219,11 +219,23 @@
         <span id="quiz-count" class="module-tag"></span>
         <p class="quiz-ask">How do you say</p>
         <p id="quiz-prompt" class="prompt-display"></p>
+        <!-- The prompt is spoken, as in the lesson; this replays it -->
+        <button type="button" id="btn-quiz-replay" class="btn-chip quiz-replay">🔊 Hear it again</button>
         <label class="quiz-label" for="quiz-answer">In Spanish</label>
         <!-- No autocorrect: a phone "fixing" Spanish into English would corrupt the answer -->
         <input id="quiz-answer" class="quiz-input quiz-answer" type="text" lang="es"
                autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
-        <p class="quiz-tip">Accent marks are optional.</p>
+        <!-- Optional accent keys, below the field as on most language sites -->
+        <div class="accent-keys" role="group" aria-label="Insert an accented letter">
+          <button type="button" class="accent-key" data-char="á">á</button>
+          <button type="button" class="accent-key" data-char="é">é</button>
+          <button type="button" class="accent-key" data-char="í">í</button>
+          <button type="button" class="accent-key" data-char="ó">ó</button>
+          <button type="button" class="accent-key" data-char="ú">ú</button>
+          <button type="button" class="accent-key" data-char="ü">ü</button>
+          <button type="button" class="accent-key" data-char="ñ">ñ</button>
+        </div>
+        <p class="quiz-tip">Spell it the way it sounds. Accents are optional.</p>
         <button type="submit" class="btn-primary">Next →</button>
         <button type="button" id="btn-quiz-skip" class="btn-secondary">I don't know</button>
       </form>

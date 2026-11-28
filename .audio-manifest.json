@@ -55,5 +55,18 @@
   "ui/cue_got_it_q": "01a4d90c303a",
   "ui/cue_got_it": "762997f44db7",
   "ui/cue_come_back": "c6a369c37ad6",
-  "ui/cue_how_did_you_do": "ca219bec4c8f"
+  "ui/cue_how_did_you_do": "ca219bec4c8f",
+  "quiz/q_education": "cfff8aa12178",
+  "quiz/q_celebration": "ce3708c5045d",
+  "quiz/q_spiritual": "ef5d9c564655",
+  "quiz/q_capital": "ad410c374a58",
+  "quiz/q_fantastic": "73d8ca4f7b2f",
+  "quiz/q_need_to_speak": "d3b0de45f24d",
+  "quiz/q_station": "2d83fe0370cf",
+  "quiz/q_animal": "2f6d877fe702",
+  "quiz/q_public": "d8cd8b5485a9",
+  "quiz/q_want_to_speak": "0f51ba779e8e",
+  "quiz/q_university": "dff77872018a",
+  "quiz/q_exactly": "0a6c5b7467bb",
+  "quiz/q_famous": "c30ec0239b6f"
 }
