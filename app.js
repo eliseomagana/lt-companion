@@ -419,7 +419,7 @@ function saveSpeed(v) {
 // ── BUILD STAMP ───────────────────────────────────────────
 // Bump this whenever behavior changes. The debug panel prints it so
 // you can tell instantly whether the browser served a cached file.
-const BUILD = "2026-11-28 · spoken quiz prompts + sound scoring";
+const BUILD = "2026-11-28 · 11-item assessment";
 
 // ── TIMING ────────────────────────────────────────────────
 // Language Transfer's own recordings leave roughly 3–5s of silence
@@ -1369,17 +1369,16 @@ document.addEventListener("visibilitychange", () =>
 //   control   real Spanish patterns the lesson never teaches: any gain here
 //             is test-retest artifact, the baseline that justifies giving
 //             the same form twice
-//   identical Spanish spelled exactly like the English, so typing can't
-//             fail. Reported as an attention check, never scored.
+//
+// No item may be spelled the same in both languages (capital, animal were
+// dropped): typing the English prompt back would score as correct.
 const QUIZ_ITEMS = [
   { id: "q_education",      type: "transfer", prompt: "education",       expected: "educación" },
   { id: "q_celebration",    type: "transfer", prompt: "celebration",     expected: "celebración" },
   { id: "q_spiritual",      type: "transfer", prompt: "spiritual",       expected: "espiritual" },
-  { id: "q_capital",        type: "transfer", prompt: "capital",         expected: "capital", identical: true },
   { id: "q_fantastic",      type: "transfer", prompt: "fantastic",       expected: "fantástico" },
   { id: "q_need_to_speak",  type: "transfer", prompt: "I need to speak", expected: "necesito hablar" },
   { id: "q_station",        type: "trained",  prompt: "station",         expected: "estación" },
-  { id: "q_animal",         type: "trained",  prompt: "animal",          expected: "animal", identical: true },
   { id: "q_public",         type: "trained",  prompt: "public",          expected: "público" },
   { id: "q_want_to_speak",  type: "trained",  prompt: "I want to speak", expected: "quiero hablar" },
   { id: "q_university",     type: "control",  prompt: "university",      expected: "universidad" },
@@ -1432,9 +1431,9 @@ function scoreAnswer(given, expected) {
 
 function quizScore(items) {
   const score = {};
-  for (const k of ["transfer", "trained", "control", "attention"]) score[k] = { n: 0, soundCorrect: 0, correct: 0, accentCorrect: 0 };
+  for (const k of ["transfer", "trained", "control"]) score[k] = { n: 0, soundCorrect: 0, correct: 0, accentCorrect: 0 };
   for (const it of items) {
-    const s = score[it.identical ? "attention" : it.type];
+    const s = score[it.type];
     s.n++;
     if (it.soundCorrect) s.soundCorrect++;
     if (it.correct) s.correct++;
@@ -1594,7 +1593,6 @@ function submitQuizAnswer(given) {
   quiz.answers.push({
     id: item.id,
     type: item.type,
-    ...(item.identical ? { identical: true } : {}),
     prompt: item.prompt,
     expected: item.expected,
     given: given.trim(),
@@ -1642,9 +1640,8 @@ function renderQuizResults() {
   // the score and a review of every item. Scored on sound, the same way
   // as the headline result.
   qel.resultsTitle.textContent = "Your results";
-  const all = r.items.filter((it) => !it.identical);
-  const right = all.filter((it) => it.soundCorrect).length;
-  qel.resultsBody.append(el("p", "quiz-total", `${right} / ${all.length} sounded right`));
+  const right = r.items.filter((it) => it.soundCorrect).length;
+  qel.resultsBody.append(el("p", "quiz-total", `${right} / ${r.items.length} sounded right`));
   const rows = [
     ["New words, taught patterns", r.score.transfer],
     ["Words from the lessons", r.score.trained],

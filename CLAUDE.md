@@ -283,7 +283,7 @@ sine-tone clips (`prompt_typical`, `prompt_communication`,
 ## Assessment (pre/post)
 
 An in-app screen, reached from **Take the assessment** on the start screen
-so a grader never has to finish the lessons to reach it. Same 13 items pre
+so a grader never has to finish the lessons to reach it. Same 11 items pre
 and post, shuffled per administration. Each prompt is **spoken** in
 English ("How do you say: …", the lesson's own cue) and shown on screen;
 learners **type** the Spanish, which is scored on **how it sounds**. Code
@@ -295,25 +295,28 @@ the media session, or `lessonAudio`.
 
 | Type | Items | What it measures |
 |---|---|---|
-| transfer (6) | education→educación, celebration→celebración, spiritual→espiritual, capital→capital\*, fantastic→fantástico, I need to speak→necesito hablar | Rule taught, word never heard: did the pattern generalize? |
-| trained (4) | station→estación, animal→animal\*, public→público, I want to speak→quiero hablar | Drilled verbatim (lesson 13, 18, 24, 36): memorized? |
+| transfer (5) | education→educación, celebration→celebración, spiritual→espiritual, fantastic→fantástico, I need to speak→necesito hablar | Rule taught, word never heard: did the pattern generalize? |
+| trained (3) | station→estación, public→público, I want to speak→quiero hablar | Drilled verbatim (lesson 13, 24, 36): memorized? |
 | control (3) | university→universidad, exactly→exactamente, famous→famoso | Real patterns never taught: any gain is test-retest artifact |
 
-\* `identical: true`. The Spanish is spelled like the English prompt, so
-typing can't fail. Reported as `score.attention` (an attention check) and
-excluded from transfer/trained scores.
+**No item may be spelled the same in both languages.** Typing the English
+prompt back would score as correct, on the pre-test too.
 
 Every transfer item was checked against `LESSON_ITEMS` order (invariant
 2): -ción is taught at 8–11, e-before-s at 12, -al at 14–19, -ico at 22–25,
-necesito 28–29, hablar 31, chaining 33. Three items from the first draft
-were replaced after that check:
+necesito 28–29, hablar 31, chaining 33. Items from the first draft that
+the check changed:
 
 - **special → espiritual.** `concept_e_before_s` says "especial for special"
   outright, so it was heard, not derived: neither transfer nor trained.
 - **moment → exactamente.** `concept_ic_intro` teaches "just add an o", so a
   learner over-applying a taught rule produces "momento". A control must be
   unreachable from the lesson, or its gain isn't test-retest.
-- **capital, animal → attention check** (above).
+- **capital, animal → removed.** Spelled the same in both languages, so
+  typing can't fail and the item measures nothing. What Module 2 teaches,
+  moving the stress to the end, is pronunciation, which a typed answer
+  can't capture. They were briefly kept as an attention check, then
+  dropped: a check that everyone passes adds length without information.
 
 "I need to speak" is spoken in `concept_chaining` as an English example,
 but its Spanish is never given or asked, so it stays transfer.
@@ -337,16 +340,17 @@ but its Spanish is never given or asked, so it stays transfer.
 | Per-item `latencyMs`, timed from the end of the spoken prompt as in lesson prompts | Judgments of learning (Koriat & Bjork 2005): latency is an objective fluency signal beside the accuracy score | Accuracy only |
 | Participant code, typed once, stored in `lt_participant`, in every export | Ethics (data minimization): a code pairs pre with post without identifying anyone | Names or emails (identifying); fully anonymous (pre and post can't be paired) |
 | Export is "Copy my results" (compact JSON) plus a `.json` download; no backend | Ethics / privacy, as committed in the proposal: the learner decides when data leaves the device | A server or analytics endpoint collecting results automatically |
-| Revised items (above) | Construct validity and invariant 2: an item must measure the category it's in | Keeping "special", "moment", and scoring identical spellings |
+| Revised items (above) | Construct validity and invariant 2: an item must measure the category it's in | Keeping "special" and "moment" |
+| capital and animal removed (11 items, not 13) | Construct validity: an item no one can fail carries no information, and Module 2's stress shift isn't observable in typing | Scoring them normally (free points inflating every score); keeping them as an attention check (everyone passes, so it checks nothing) |
 
 ### Export shape
 
 ```
 { participant, phase: "pre"|"post", build, startedAt, finishedAt,
-  items: [{ id, type, identical?, prompt, expected, given, soundCorrect,
+  items: [{ id, type, prompt, expected, given, soundCorrect,
             correct, accentCorrect, latencyMs }],
-  score: { transfer, trained, control,
-           attention: { n, soundCorrect, correct, accentCorrect } } }
+  score: { transfer, trained,
+           control: { n, soundCorrect, correct, accentCorrect } } }
 ```
 
 Three nested levels: `soundCorrect` (any Spanish spelling of the right
