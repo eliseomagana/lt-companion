@@ -246,7 +246,7 @@ function buildSsml(item, glossary, dictionary) {
 // Spoken interface cues. They play through lessonAudio like everything else,
 // because device speech goes silent once the screen locks.
 const UI_CUES = {
-  how_did_you_do: "How'd you do?",
+  how_did_you_do: "How did you do?",
   got_it:    "Got it.",
   come_back: "We'll come back to that.",
 };

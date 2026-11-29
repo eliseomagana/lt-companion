@@ -419,7 +419,7 @@ function saveSpeed(v) {
 // ── BUILD STAMP ───────────────────────────────────────────
 // Bump this whenever behavior changes. The debug panel prints it so
 // you can tell instantly whether the browser served a cached file.
-const BUILD = "2026-11-28 · 11-item assessment";
+const BUILD = "2026-11-28 · clearer reveal cue";
 
 // ── TIMING ────────────────────────────────────────────────
 // Language Transfer's own recordings leave roughly 3–5s of silence
@@ -885,7 +885,7 @@ function skipReport() {
 let clipToken = 0;
 
 const CUE_TEXT = {
-  how_did_you_do: "How'd you do?",
+  how_did_you_do: "How did you do?",
   got_it:    "Got it.",
   come_back: "We'll come back to that.",
 };

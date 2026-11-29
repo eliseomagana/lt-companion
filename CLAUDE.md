@@ -43,7 +43,7 @@ HTTPS, or deploy.
 | `style.css` | Light/dark via CSS custom properties, auto-switching on `prefers-color-scheme`. |
 | `audio/*.mp3` | One clip per lesson item, Azure TTS speech (~11.2 min total). |
 | `audio/answers/*.mp3` | One clip per `prompt`: the Spanish answer, in `es-MX-JorgeNeural`. Filename is the item id. |
-| `audio/ui/cue_*.mp3` | Spoken interface cues ("How'd you do?", "Got it.", "We'll come back to that."). |
+| `audio/ui/cue_*.mp3` | Spoken interface cues ("How did you do?", "Got it.", "We'll come back to that."). |
 | `audio/ui/wait_*.wav` | The soft wait sound for each response window. Its length *is* the timeout. |
 | `audio/quiz/*.mp3` | Spoken assessment prompts ("How do you say: …"), one per `QUIZ_ITEMS` id. |
 | `generate-audio.mjs` | Generates the real audio from `LESSON_ITEMS` via Azure/OpenAI TTS, plus the cues. |
@@ -277,6 +277,40 @@ Pre/post assessment: built (see "Assessment"). Not done: no PWA icons (manifest 
 unreachable by headphone (3 presses is taken by replay). Three orphan
 sine-tone clips (`prompt_typical`, `prompt_communication`,
 `prompt_need_to_communicate`) match no item.
+
+Known issue: on a **one-button** headset (EarPods on a phone) the OS turns a
+double press into `nexttrack`, which the answer screen records as "got it",
+the opposite of the in-app meaning (2 presses = missed). Headsets with
+dedicated next/back buttons behave as intended.
+
+---
+
+## Lesson design decisions
+
+Milestone 2 feedback: name the course concept behind each design choice
+and the alternative that was turned down. The assessment has its own
+table below; this one covers the lesson.
+
+| Decision | Course concept | Rejected alternative |
+|---|---|---|
+| The lesson is carried by audio, hands-free, screen off | Modality principle (Mayer & Moreno 2002): spoken explanation leaves the eyes free, which is what a commute or a chore needs. Accessibility for eyes-busy contexts | A text-first app with audio as an extra |
+| Every sound plays from a real `<audio>` element (invariant 6) | Accessibility: hardware buttons and lock-screen controls only work through the Media Session, which is what makes hands-free use possible | The browser's built-in voice (`speechSynthesis`): silent on a locked phone, and it drops the media controls |
+| Captions off by default, one tap to turn on, remembered | Redundancy principle (Mayer & Moreno 2003): on-screen text that repeats the narration competes with it for attention. Accessibility: captions stay available to deaf or hard-of-hearing learners, or anyone who wants them | Captions on by default, which turns a listening lesson into a reading one |
+| Captions written for a listener (no accent marks, spelling, "when you see") | Transfer-appropriate processing (Morris, Bransford & Franks 1977): a listener learns from what they hear, so cues they can only see don't transfer | Leaving captions written for a reader |
+| Prompt first, answer revealed after | Retrieval practice and desirable difficulties (Roediger & Karpicke 2006; Bjork & Bjork 2011): recalling builds memory more than re-hearing | Playing the answer straight after the prompt, which makes it re-listening |
+| Self-report after the reveal, plus response time | Judgments of learning (Koriat & Bjork 2005): self-reports run overconfident, so response time is kept as an objective check beside them | Self-report alone |
+| Silence is missing data, never a rating (invariant 3) | Construct validity (Messick 1989): silence could mean distracted, ran out of time, or blank, so scoring it would assert something not observed | Treating silence as "missed it" |
+| Nothing is asked that wasn't taught (invariant 2) | Construct validity: otherwise "missed it" measures the order of the lesson, not recall | Prompts that need a rule from later in the lesson |
+| Missed items come back sooner (SM-2) | Spacing (Cepeda et al. 2006) | A fixed linear replay of every item |
+| A soft wait sound with a chime 3 s before time is up | Cognitive load (Sweller 1988): visible or audible time pressure adds load that doesn't serve learning, and rushing pushes learners into overconfident guesses (judgments of learning). It also keeps the media controls alive | A silent timeout (no signal, and the phone drops the controls); a ticking clock (pressure) |
+| Speed button, lesson clips only, recorded with every result | Accessibility and learner control over pacing (Mayer & Moreno 2003, learner-paced segments). The Spanish answer stays at 1× because it's the model to imitate; speed is logged so its effect can be analyzed rather than guessed at | A fixed rate for everyone; changing the speed of answers too |
+| Modules screen: start anywhere, with a warning | Learner control, for returning learners and graders, set against the lesson's sequencing (invariant 2). The warning names the tradeoff, and the session records where it began | A strictly linear course, which makes a returning learner or a grader replay everything |
+| Voices and rate frozen for the pilot | Experimental control: a voice change mid-study is a confound | Switching to a more realistic voice or professional recordings now (a Milestone 2 question; the right future investment, but not mid-study) |
+| Presses are counted in the app (1 / 2 / 3) | Accessibility: works with a one-button headset, where the OS never sends next/previous | Relying on the OS to send next/previous, which many headsets never do |
+
+Mayer & Moreno 2003 ("Nine ways to reduce cognitive load in multimedia
+learning") isn't in the proposal's reference list yet; add it to the
+report alongside the 2002 paper.
 
 ---
 
