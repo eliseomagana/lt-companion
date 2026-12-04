@@ -87,9 +87,17 @@ function toWav(samples) {
 }
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
-for (const [name, constant] of [["wait_prompt", "PROMPT_TIMEOUT"], ["wait_report", "REPORT_TIMEOUT"]]) {
+// wait_gap is the beat between teaching clips. It is silent: its only job is
+// to keep audio playing, because a locked iPhone suspends the page (and its
+// timers) as soon as playback stops.
+for (const [name, constant, silent] of [
+  ["wait_prompt", "PROMPT_TIMEOUT"],
+  ["wait_report", "REPORT_TIMEOUT"],
+  ["wait_gap", "TEACHING_GAP", true],
+]) {
   const seconds = readTimeout(constant);
-  const wav = toWav(synth(seconds));
+  const samples = silent ? new Float32Array(Math.round(seconds * SAMPLE_RATE)) : synth(seconds);
+  const wav = toWav(samples);
   fs.writeFileSync(path.join(OUT_DIR, `${name}.wav`), wav);
   console.log(`✓  ${name}.wav  ${seconds}s  (${(wav.length / 1024).toFixed(0)} KB)`);
 }

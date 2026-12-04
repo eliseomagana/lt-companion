@@ -419,7 +419,7 @@ function saveSpeed(v) {
 // ── BUILD STAMP ───────────────────────────────────────────
 // Bump this whenever behavior changes. The debug panel prints it so
 // you can tell instantly whether the browser served a cached file.
-const BUILD = "2026-11-28 · clearer reveal cue";
+const BUILD = "2026-12-03 · locked-screen gap";
 
 // ── TIMING ────────────────────────────────────────────────
 // Language Transfer's own recordings leave roughly 3–5s of silence
@@ -777,11 +777,14 @@ function showListenItem(item) {
     els.tapZone.classList.add("pulsing");
     // Teaching items carry no measurement, so flowing on automatically
     // costs nothing. A press during the gap just advances sooner.
-    clearPhaseTimer();
-    phaseTimer = setTimeout(() => {
+    // The gap is a silent track, not a setTimeout: with the screen locked,
+    // iOS suspends the page the moment audio stops, so a timer here never
+    // fired until the phone was unlocked. Advancing from the track's
+    // `ended` event keeps one clip chaining straight into the next.
+    startWait("gap", TEACHING_GAP, () => {
       dbg("⏩ auto-advance", item.id);
       handleAdvance();
-    }, TEACHING_GAP);
+    });
   });
 }
 

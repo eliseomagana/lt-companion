@@ -44,7 +44,7 @@ HTTPS, or deploy.
 | `audio/*.mp3` | One clip per lesson item, Azure TTS speech (~11.2 min total). |
 | `audio/answers/*.mp3` | One clip per `prompt`: the Spanish answer, in `es-MX-JorgeNeural`. Filename is the item id. |
 | `audio/ui/cue_*.mp3` | Spoken interface cues ("How did you do?", "Got it.", "We'll come back to that."). |
-| `audio/ui/wait_*.wav` | The soft wait sound for each response window. Its length *is* the timeout. |
+| `audio/ui/wait_*.wav` | The soft wait sound for each response window, plus the silent `wait_gap` between teaching clips. Its length *is* the timeout. |
 | `audio/quiz/*.mp3` | Spoken assessment prompts ("How do you say: …"), one per `QUIZ_ITEMS` id. |
 | `generate-audio.mjs` | Generates the real audio from `LESSON_ITEMS` via Azure/OpenAI TTS, plus the cues. |
 | `generate-sounds.mjs` | Synthesizes the wait sounds locally. No API. |
@@ -167,6 +167,16 @@ locked phone can be delayed; audio events can't. So: **change
 `PROMPT_TIMEOUT` or `REPORT_TIMEOUT` → rerun `node generate-sounds.mjs`**, or
 the track and the timeout disagree. While it plays, `state.waiting` is true
 and `isAudioPlaying()` reports false, so a press answers instead of pausing.
+
+**No transition may wait on a timer with nothing playing.** A locked iPhone
+suspends the page the instant audio stops, so a `setTimeout` between clips
+doesn't fire until the phone is unlocked. That's why the 1.8s beat after a
+teaching clip is `wait_gap.wav` (silent, `TEACHING_GAP` long) rather than a
+timer: before it, Listen and Example items stalled on a locked phone while
+back-to-back prompts flowed, because every prompt step already chained from
+an `ended` event. Every next clip must start inside the previous clip's
+`ended` handler (or a press). `TEACHING_GAP` also needs a rerun of
+`generate-sounds.mjs` when it changes.
 
 TTS remains only as a fallback when a file fails to load.
 
