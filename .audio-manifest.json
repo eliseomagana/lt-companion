@@ -65,5 +65,8 @@
   "quiz/q_want_to_speak": "0f51ba779e8e",
   "quiz/q_university": "dff77872018a",
   "quiz/q_exactly": "0a6c5b7467bb",
-  "quiz/q_famous": "c30ec0239b6f"
+  "quiz/q_famous": "c30ec0239b6f",
+  "ui/cue_review_intro": "52d48fe3df8d",
+  "ui/cue_go_back": "9142999eed85",
+  "ui/cue_next_time": "90ecf084192d"
 }

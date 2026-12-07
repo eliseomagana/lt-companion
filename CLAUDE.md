@@ -43,7 +43,7 @@ HTTPS, or deploy.
 | `style.css` | Light/dark via CSS custom properties, auto-switching on `prefers-color-scheme`. |
 | `audio/*.mp3` | One clip per lesson item, Azure TTS speech (~11.2 min total). |
 | `audio/answers/*.mp3` | One clip per `prompt`: the Spanish answer, in `es-MX-JorgeNeural`. Filename is the item id. |
-| `audio/ui/cue_*.mp3` | Spoken interface cues ("How did you do?", "Got it.", "We'll come back to that."). |
+| `audio/ui/cue_*.mp3` | Spoken interface cues ("How did you do?", "Got it.", "We'll come back to that.", plus the review's intro, "Let's go back over that." and "We'll pick this up next time."). |
 | `audio/ui/wait_*.wav` | The soft wait sound for each response window, plus the silent `wait_gap` between teaching clips. Its length *is* the timeout. |
 | `audio/quiz/*.mp3` | Spoken assessment prompts ("How do you say: …"), one per `QUIZ_ITEMS` id. |
 | `generate-audio.mjs` | Generates the real audio from `LESSON_ITEMS` via Azure/OpenAI TTS, plus the cues. |
@@ -64,7 +64,8 @@ modules. Four types:
 - **`worked`** — a demonstrated example. Has `english`, `answer`, `caption`.
   Shows the answer; the learner is not tested.
 - **`prompt`** — the learner produces the answer. Has `english`, `answer`,
-  `hint`. This is the only type that is assessed.
+  `hint`, and `rules`: the ids of the teaching items it depends on (the
+  review replays them). This is the only type that is assessed.
 
 Modules: 0 vowels · 1 `-tion→-ción` · 2 `-al` stress shift · 3 `-ic→-ico` ·
 4 verb I-form · 5 chaining. Module membership is a hardcoded list in
@@ -105,6 +106,11 @@ three times:
 This isn't only a UX problem. A prompt requiring an untaught rule makes
 "missed it" measure *sequencing* rather than recall, which corrupts the
 self-report data the whole project rests on.
+
+Each prompt's `rules` lists what it depends on, and the app checks on every
+load that each rule exists and comes **before** the prompt, logging a
+console error if not. A new prompt needs its `rules` filled in honestly: the
+review replays exactly those items when a learner keeps missing it.
 
 ### 3. Timeouts are missing data, never a rating
 
@@ -282,7 +288,7 @@ it). Answers use `es-MX-JorgeNeural`.
 Deployed: https://eliseomagana.github.io/lt-companion/ from `main` / root
 (repo github.com/eliseomagana/lt-companion, public). Push to `main` redeploys.
 
-Pre/post assessment: built (see "Assessment"). Not done: no PWA icons (manifest references
+Review: built (see "Review"). Pre/post assessment: built (see "Assessment"). Not done: no PWA icons (manifest references
 `icon-192.png` / `icon-512.png`, which don't exist), "Almost" rating is
 unreachable by headphone (3 presses is taken by replay). Three orphan
 sine-tone clips (`prompt_typical`, `prompt_communication`,
@@ -317,10 +323,59 @@ table below; this one covers the lesson.
 | Modules screen: start anywhere, with a warning | Learner control, for returning learners and graders, set against the lesson's sequencing (invariant 2). The warning names the tradeoff, and the session records where it began | A strictly linear course, which makes a returning learner or a grader replay everything |
 | Voices and rate frozen for the pilot | Experimental control: a voice change mid-study is a confound | Switching to a more realistic voice or professional recordings now (a Milestone 2 question; the right future investment, but not mid-study) |
 | Presses are counted in the app (1 / 2 / 3) | Accessibility: works with a one-button headset, where the OS never sends next/previous | Relying on the OS to send next/previous, which many headsets never do |
+| A review after the lesson, weak items weighted, copies dealt in shuffled rounds | Retrieval practice (Roediger & Karpicke 2006) and spacing (Cepeda et al. 2006): repeats spread across the review, never back to back; interleaving modules is a desirable difficulty (Bjork & Bjork 2011) | Replaying the lesson; repeating a missed item immediately (echo, not recall) |
+| Missed items loop at most three times, with the teaching replayed on the second miss, then handed to SM-2 | Judgments of learning (Koriat & Bjork 2005): a loop that only ends on "got it" collects presses to escape, not judgments. Accessibility: a hands-free learner can't get out of an endless loop | Repeating until the learner says "got it" |
+| SM-2 moves a card at most once a day, except on a miss | Spacing: an interval should reflect recall after a delay, not three answers in ten minutes | Feeding every review rating to SM-2, which pushes an item out two weeks after one sitting |
 
 Mayer & Moreno 2003 ("Nine ways to reduce cognitive load in multimedia
 learning") isn't in the proposal's reference list yet; add it to the
 report alongside the 2002 paper.
+
+---
+
+## Review
+
+Runs straight after a lesson that reaches its end, and from **Review what
+I've practiced** on the start screen (shown once any prompt has an
+outcome). Code is the `REVIEW` section of `app.js`. It reuses the lesson's
+queue, screens and audio chain (`state.mode === "review"`), so every step
+still starts from the previous clip's `ended` event (invariant 6).
+
+- **After the lesson:** the cue "Now let's review. Press one time to skip."
+  then the silent gap, then the review. A single press during the intro
+  skips to the summary; a hardware *next* starts the review at once.
+- **What it covers:** after a lesson, the prompts met in that session; from
+  the menu, every prompt in `lt_last` (most recent outcome per prompt:
+  `got | almost | missed | none`, written on every rating and every
+  no-report, lesson or review).
+- **Deck:** missed 3×, almost 2×, no report 2×, got it 1×, dealt in rounds
+  (all once, then weight ≥ 2, then weight 3), each round shuffled, never
+  the same prompt twice in a row.
+- **In the review:** missed once → asked again two prompts later (a copy
+  already that close counts). Missed twice → cue "Let's go back over
+  that.", the prompt's `rules` replay ("Listen again"), one other prompt,
+  then a retry. Missed three times → cue "We'll pick this up next time.",
+  remaining copies dropped, left to SM-2. Almost → asked again once. No
+  report → returns once, never rated (invariant 3).
+- **SM-2:** `sm2Apply()` lets a card move at most once per calendar day
+  unless the rating is a miss (stored as `card.day`). Without it, "got it"
+  in the lesson plus twice in the review would push an item from 1 day to
+  15 in one sitting.
+- **Data:** every result carries `phase: "lesson" | "review"`. A review
+  answer is a second exposure to the same prompt, so analyze it apart from
+  the lesson. The summary shows the two separately, plus lessons replayed
+  and what's coming back next time.
+
+**Pilot protocol:** the review adds practice on the trained items before
+the post-test. Keep the order identical for everyone (lesson → review →
+post-test) and expect trained items to gain more than transfer items;
+that's what the split is for.
+
+**iPhone storage:** Safari tabs and the home-screen app keep separate
+`localStorage`, and Safari may clear a site's storage after about 7 days
+without use unless it's on the home screen. Participants should add it to
+the home screen and use only that, or "Review what I've practiced" finds no
+history.
 
 ---
 

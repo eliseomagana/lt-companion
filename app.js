@@ -94,6 +94,7 @@ For Spanish, you're going to unlearn it. Five sounds. Always the same.`,
   {
     id: "prompt_information",
     type: "prompt",
+    rules: ["concept_tion_intro", "worked_nation"],
     english: "information",
     answer: "información",
     hint: `in-for-ma-SYON`,
@@ -102,6 +103,7 @@ For Spanish, you're going to unlearn it. Five sounds. Always the same.`,
   {
     id: "prompt_conversation",
     type: "prompt",
+    rules: ["concept_tion_intro", "worked_nation"],
     english: "conversation",
     answer: "conversación",
     hint: `con-ver-sa-SYON`,
@@ -123,6 +125,7 @@ So if you're converting an English word that starts with S plus a consonant, you
   {
     id: "prompt_station",
     type: "prompt",
+    rules: ["concept_tion_intro", "concept_e_before_s"],
     english: "station",
     answer: "estación",
     hint: `Starts with S + T, so it needs the E — then -tion becomes -ción`,
@@ -162,6 +165,7 @@ And this isn't arbitrary. Spanish has a rule: when a word ends in a consonant ot
   {
     id: "prompt_metal",
     type: "prompt",
+    rules: ["concept_al_intro", "worked_normal"],
     english: "metal",
     answer: "metal",
     hint: `Same spelling — me-TAL, stress on the end`,
@@ -170,6 +174,7 @@ And this isn't arbitrary. Spanish has a rule: when a word ends in a consonant ot
   {
     id: "prompt_animal",
     type: "prompt",
+    rules: ["concept_al_intro", "worked_normal"],
     english: "animal",
     answer: "animal",
     hint: `a-ni-MAL — three "ah"/"ee" vowels, stress on the end`,
@@ -178,6 +183,7 @@ And this isn't arbitrary. Spanish has a rule: when a word ends in a consonant ot
   {
     id: "prompt_total",
     type: "prompt",
+    rules: ["concept_al_intro", "worked_normal"],
     english: "total",
     answer: "total",
     hint: `to-TAL — same spelling, stress on the end`,
@@ -201,6 +207,7 @@ So when an English word starts with H, the Spanish version starts straight on th
   {
     id: "prompt_hospital",
     type: "prompt",
+    rules: ["concept_al_intro", "concept_silent_h"],
     english: "hospital",
     answer: "hospital",
     hint: `Same spelling — but the H is silent: os-pi-TAL`,
@@ -226,6 +233,7 @@ So when an English word starts with H, the Spanish version starts straight on th
   {
     id: "prompt_public",
     type: "prompt",
+    rules: ["concept_ic_intro", "worked_electric"],
     english: "public",
     answer: "público",
     hint: `POO-blee-koh — add the -o`,
@@ -234,6 +242,7 @@ So when an English word starts with H, the Spanish version starts straight on th
   {
     id: "prompt_historic",
     type: "prompt",
+    rules: ["concept_ic_intro", "worked_electric"],
     english: "historic",
     answer: "histórico",
     hint: `ees-TOR-ee-koh`,
@@ -266,6 +275,7 @@ So when an English word starts with H, the Spanish version starts straight on th
   {
     id: "prompt_necesito",
     type: "prompt",
+    rules: ["concept_necesitar"],
     english: "I need",
     answer: "necesito",
     hint: `necesitar → drop -ar, add -o`,
@@ -295,6 +305,7 @@ Now you know what it means and how it sounds. Next you'll put the -o ending on i
   {
     id: "prompt_hablo",
     type: "prompt",
+    rules: ["concept_verbs_intro", "concept_hablar"],
     english: "I speak",
     answer: "hablo",
     hint: `hablar → drop -ar, add -o → AH-blo`,
@@ -320,6 +331,7 @@ Now you know what it means and how it sounds. Next you'll put the -o ending on i
   {
     id: "prompt_need_to_use",
     type: "prompt",
+    rules: ["concept_chaining", "worked_quiero_usar"],
     english: "I need to use it",
     answer: "necesito usarlo",
     hint: `necesito + usar + lo`,
@@ -328,6 +340,7 @@ Now you know what it means and how it sounds. Next you'll put the -o ending on i
   {
     id: "prompt_want_to_speak",
     type: "prompt",
+    rules: ["concept_chaining"],
     english: "I want to speak",
     answer: "quiero hablar",
     hint: `quiero + hablar`,
@@ -351,6 +364,7 @@ One word, in front, no rearranging. When you hear "don't" in English, just reach
   {
     id: "prompt_dont_want_to_use",
     type: "prompt",
+    rules: ["concept_negation"],
     english: "I don't want to use it",
     answer: "no quiero usarlo",
     hint: `"no" in front, everything else unchanged`,
@@ -359,6 +373,19 @@ One word, in front, no rearranging. When you hear "don't" in English, just reach
 ];
 
 const PROMPT_ITEMS = LESSON_ITEMS.filter((i) => i.type === "prompt");
+
+// Each prompt's `rules` names the teaching items it depends on. The review
+// replays them when a learner keeps missing the prompt, and they make
+// invariant 2 checkable: every rule must come before the prompt.
+const ITEM_BY_ID = Object.fromEntries(LESSON_ITEMS.map((i) => [i.id, i]));
+PROMPT_ITEMS.forEach((p) => {
+  if (!p.rules || !p.rules.length) console.error(`${p.id} has no rules`);
+  (p.rules || []).forEach((r) => {
+    const at = LESSON_ITEMS.indexOf(ITEM_BY_ID[r]);
+    if (at < 0) console.error(`${p.id}: unknown rule ${r}`);
+    else if (at > LESSON_ITEMS.indexOf(p)) console.error(`${p.id}: rule ${r} is taught after it`);
+  });
+});
 
 // Captions embed {{es:…}} / {{en:…}} / {{ipa:shown|…}} / {{say:shown|…}}
 // markers that tell the audio generator how to pronounce a span, and
@@ -385,9 +412,32 @@ function sm2Update(card, quality) {
   return { ef, interval, repetitions, nextReview: Date.now() + interval * 86400000 };
 }
 
+// Within one day, only a miss may move a card again. Without this, a review
+// right after the lesson that hears "got it" three times would push an item
+// out to two weeks on the strength of a few minutes' echo.
+function sm2Apply(card, quality) {
+  const today = new Date().toDateString();
+  if (quality > 0 && card.day === today) return card;
+  return { ...sm2Update(card, quality), day: today };
+}
+
 function loadProgress() {
   try { return JSON.parse(localStorage.getItem("lt_progress") || "{}"); }
   catch { return {}; }
+}
+
+// The most recent outcome for each prompt: got | almost | missed | none.
+// "none" is a prompt with no self-report. It's recorded only so the review
+// brings it back; SM-2 is never told about it (invariant 3).
+const OUTCOME = ["missed", "almost", "got"];
+function loadLast() {
+  try { return JSON.parse(localStorage.getItem("lt_last") || "{}"); }
+  catch { return {}; }
+}
+function saveLast(id, outcome) {
+  const d = loadLast();
+  d[id] = { outcome, at: Date.now() };
+  try { localStorage.setItem("lt_last", JSON.stringify(d)); } catch {}
 }
 function saveProgress(d) {
   try { localStorage.setItem("lt_progress", JSON.stringify(d)); } catch {}
@@ -419,7 +469,7 @@ function saveSpeed(v) {
 // ── BUILD STAMP ───────────────────────────────────────────
 // Bump this whenever behavior changes. The debug panel prints it so
 // you can tell instantly whether the browser served a cached file.
-const BUILD = "2026-12-03 · locked-screen gap";
+const BUILD = "2026-12-06 · review section";
 
 // ── TIMING ────────────────────────────────────────────────
 // Language Transfer's own recordings leave roughly 3–5s of silence
@@ -553,7 +603,9 @@ function updateWaveform(playing) {
 
 // ── APP STATE ─────────────────────────────────────────────
 const state = {
-  phase: "idle",      // idle | listening | wait_response | show_answer | done
+  phase: "idle",      // idle | listening | wait_response | show_answer | review_intro | done
+  mode: "lesson",     // lesson | review
+  review: null,       // review bookkeeping: misses, re-asks, replays, deferred
   queue: [],          // items still to present this session
   presented: 0,       // how many have been shown (incl. requeues)
   requeued: {},       // id -> times returned to the queue this session
@@ -608,6 +660,7 @@ const els = {
   // summary
   summaryBody:     document.getElementById("summary-body"),
   btnRestart:      document.getElementById("btn-restart"),
+  reviewBtn:       document.getElementById("btn-review"),
   // modules
   modulesBtn:      document.getElementById("btn-modules"),
   lessonModulesBtn:document.getElementById("btn-lesson-modules"),
@@ -692,12 +745,18 @@ function updateContinueBtn() {
   els.continueBtn.classList.toggle("hidden", pos <= 0);
   if (pos > 0) els.continueBtn.textContent =
     `Continue · ${getModuleTag(LESSON_ITEMS[pos])}`;
+  // Review needs something to review: at least one prompt already met.
+  const seen = PROMPT_ITEMS.filter((p) => loadLast()[p.id]).length;
+  els.reviewBtn.classList.toggle("hidden", seen === 0);
+  if (seen) els.reviewBtn.textContent = `Review what I've practiced (${seen})`;
 }
 
 // ── LESSON FLOW ──────────────────────────────────────────
 // fromIndex lets the modules list start anywhere; the session then runs
 // on through every module after it.
 function startLesson(fromIndex = 0) {
+  state.mode = "lesson";
+  state.review = null;
   state.queue = LESSON_ITEMS.slice(fromIndex);
   state.presented = 0;
   state.requeued = {};
@@ -726,15 +785,21 @@ function requeueItem(item) {
 
 function nextItem() {
   clearPhaseTimer();
-  if (state.queue.length === 0) { showSummary(); return; }
+  if (state.queue.length === 0) {
+    if (state.mode === "lesson") lessonFinished();
+    else showSummary();
+    return;
+  }
 
   const item = state.queue.shift();
   state.currentItem = item;
   state.presented++;
   updateProgress();
-  if (!state.requeued[item.id]) savePosition(LESSON_ITEMS.indexOf(item));
+  if (state.mode === "lesson" && !state.requeued[item.id])
+    savePosition(LESSON_ITEMS.indexOf(item));
 
-  els.moduleTag.textContent = getModuleTag(item);
+  els.moduleTag.textContent =
+    (state.mode === "review" ? "Review · " : "") + getModuleTag(item);
   updateMediaMetadata(item);
 
   if (item.type === "prompt") showPrompt(item);
@@ -747,7 +812,8 @@ function showListenItem(item) {
 
   // Type badge
   const labels = { concept: "Listen", vowel: "Vowel", worked: "Worked Example" };
-  els.itemTypeLabel.textContent = labels[item.type] || "Listen";
+  els.itemTypeLabel.textContent = (labels[item.type] || "Listen") +
+    (state.mode === "review" ? " again" : "");
   els.itemTypeLabel.dataset.type = item.type;
 
   // Vowel letter or hide it
@@ -872,7 +938,9 @@ function skipReport() {
     latencyMs: null,
     outcome: state._pendingTimedOut ? "no_attempt" : "no_report",
     speed: state.speed,
+    phase: state.mode,
   });
+  saveLast(item.id, "none");
   dbg("○ no response", `${item.id} — SM-2 untouched`);
   requeueItem(item);
   showScreen("lesson");
@@ -891,6 +959,9 @@ const CUE_TEXT = {
   how_did_you_do: "How did you do?",
   got_it:    "Got it.",
   come_back: "We'll come back to that.",
+  review_intro: "Now let's review. Press one time to skip.",
+  go_back:   "Let's go back over that.",
+  next_time: "We'll pick this up next time.",
 };
 
 // opts: onEnd, fallbackText/fallbackLang (device voice if the file fails),
@@ -972,7 +1043,7 @@ function rateAnswer(quality) {
   clearTimeout(pressTimer);
   pressCount = 0;
   dbg("★ rated", `${item.id} = ${["missed","almost","got it"][quality]}`);
-  state.progress[item.id] = sm2Update(state.progress[item.id] || {}, quality);
+  state.progress[item.id] = sm2Apply(state.progress[item.id] || {}, quality);
   saveProgress(state.progress);
   state.sessionResults.push({
     id: item.id,
@@ -984,45 +1055,208 @@ function rateAnswer(quality) {
     // Lesson speed is the learner's choice, so it travels with each result:
     // a slowed-down lesson is a different exposure.
     speed: state.speed,
+    // A review answer is a second exposure, so it's kept apart in analysis.
+    phase: state.mode,
   });
+  saveLast(item.id, OUTCOME[quality]);
+  if (state.mode === "review") reviewFollowUp(item, quality);
   showScreen("lesson");
   nextItem();
+}
+
+// ── REVIEW ────────────────────────────────────────────────
+// Plays straight after the lesson (one press during the intro skips it)
+// and from "Review what I've practiced" on the start screen. Every prompt
+// already met comes back, weak ones more often:
+//
+//   missed 3×, almost 2×, no self-report 2×, got it 1×
+//
+// Copies are dealt in rounds (everything once, then the weak ones, then
+// the missed ones), each round shuffled, so repeats are spread across the
+// review instead of bunched (spacing). Within the review:
+//
+//   missed once   → asked again two prompts later
+//   missed twice  → "Let's go back over that": its teaching items replay
+//                   (the prompt's `rules`), then one more try
+//   missed thrice → "We'll pick this up next time": dropped from this
+//                   review and left to SM-2, which brings it back tomorrow
+//   almost        → asked again once
+//   no response   → returns once, never rated (invariant 3)
+//
+// The cap is deliberate. Looping until "got it" traps a hands-free learner,
+// and the "got it" that ends such a loop is often a press to escape rather
+// than a judgment (judgments of learning run overconfident), which would
+// put false ratings into the data.
+const REVIEW_WEIGHT = { missed: 3, almost: 2, none: 2, got: 1 };
+
+function buildReviewDeck(outcomes) {
+  const items = PROMPT_ITEMS.filter((p) => outcomes[p.id]);
+  const weight = (p) => REVIEW_WEIGHT[outcomes[p.id]] || 1;
+  const deck = [];
+  for (let round = 1; round <= 3; round++) {
+    const r = shuffled(items.filter((p) => weight(p) >= round));
+    // Never the same prompt twice in a row across a round boundary.
+    if (r.length && r[0] === deck[deck.length - 1]) {
+      if (r.length > 1) [r[0], r[1]] = [r[1], r[0]];
+      else r.shift();
+    }
+    deck.push(...r);
+  }
+  return deck;
+}
+
+// This session's lesson, final outcome per prompt.
+function sessionOutcomes() {
+  const o = {};
+  state.sessionResults
+    .filter((r) => r.phase === "lesson")
+    .forEach((r) => { o[r.id] = r.quality === null ? "none" : OUTCOME[r.quality]; });
+  return o;
+}
+
+function savedOutcomes() {
+  return Object.fromEntries(Object.entries(loadLast()).map(([id, v]) => [id, v.outcome]));
+}
+
+// The lesson ran to its end. Offer the review with a spoken cue; the beat
+// after it is the silent gap track, so a locked phone carries straight on.
+function lessonFinished() {
+  savePosition(0);  // reached the end: the next session starts fresh
+  if (!state.sessionResults.some((r) => r.phase === "lesson")) { showSummary(); return; }
+  state.phase = "review_intro";
+  state.currentItem = null;
+  showScreen("lesson");
+  els.moduleTag.textContent = "Review";
+  els.itemTypeLabel.textContent = "Review";
+  els.itemTypeLabel.dataset.type = "prompt";
+  els.vowelDisplay.classList.add("hidden");
+  els.promptDisplay.textContent = "Now let's review";
+  els.promptDisplay.classList.remove("hidden");
+  els.ccText.textContent = CUE_TEXT.review_intro;
+  els.tapInstruction.textContent = "Tap or press Space to skip the review";
+  els.tapZone.classList.add("pulsing");
+  updateMediaMetadata("Review");
+  playCue("review_intro", () =>
+    startWait("gap", TEACHING_GAP, () => startReview("lesson")));
+}
+
+function skipReview() {
+  dbg("⏭ review skipped");
+  clearPhaseTimer();
+  cancelClip();
+  showSummary();
+}
+
+// source: "lesson" (the session just finished) | "menu" (saved outcomes)
+function startReview(source) {
+  clearPhaseTimer();
+  const deck = buildReviewDeck(source === "lesson" ? sessionOutcomes() : savedOutcomes());
+  if (!deck.length) { showSummary(); return; }
+  state.mode = "review";
+  state.review = { source, misses: {}, reasked: {}, replays: 0, deferred: [] };
+  if (source === "menu") state.sessionResults = [];
+  state.queue = deck;
+  state.presented = 0;
+  state.requeued = {};
+  dbg("▶ review", `${deck.length} prompts from ${source}`);
+  showScreen("lesson");
+  applyCC();
+  nextItem();
+}
+
+// Two other prompts in between: hearing it again straight away is echo,
+// not recall. If a copy is already that close, it serves.
+function askAgainLater(item) {
+  if (state.queue.slice(0, 3).includes(item)) return;
+  state.queue.splice(Math.min(2, state.queue.length), 0, item);
+}
+
+function reviewFollowUp(item, quality) {
+  const rv = state.review;
+  if (quality === 2) return;
+  if (quality === 1) {
+    if (!rv.reasked[item.id]) { rv.reasked[item.id] = true; askAgainLater(item); }
+    return;
+  }
+  const n = rv.misses[item.id] = (rv.misses[item.id] || 0) + 1;
+  if (n === 1) {
+    askAgainLater(item);
+  } else if (n === 2) {
+    const lessons = (item.rules || []).map((id) => ITEM_BY_ID[id]).filter(Boolean);
+    state.queue.splice(0, 0, ...lessons);
+    // One other prompt between the replay and the retry, when there is one.
+    state.queue.splice(lessons.length + Math.min(1, state.queue.length - lessons.length), 0, item);
+    rv.replays++;
+    dbg("↺ replaying", `${item.rules.join(", ")} for ${item.id}`);
+  } else {
+    rv.deferred.push(item.id);
+    state.queue = state.queue.filter((i) => i !== item);
+    dbg("→ deferred", `${item.id} — left to SM-2`);
+  }
+}
+
+// The cue after a "missed it" says what happens next in a review.
+function missCue() {
+  if (state.mode !== "review" || !state.currentItem) return "come_back";
+  const n = (state.review.misses[state.currentItem.id] || 0) + 1;
+  return n === 2 ? "go_back" : n >= 3 ? "next_time" : "come_back";
+}
+
+function summaryRows(r) {
+  const count = (q) => r.filter((x) => x.quality === q).length;
+  // Latency stats exclude every unanswered prompt — a timeout has no
+  // measured response time and averaging one in would be fiction.
+  const lats = r.filter((x) => typeof x.latencyMs === "number");
+  const avg = lats.length
+    ? (lats.reduce((s, x) => s + x.latencyMs, 0) / lats.length / 1000).toFixed(1) + "s" : "—";
+  return {
+    timed: lats.length,
+    html: `
+    <div class="stat-row got"><span>✓ Got it</span><strong>${count(2)}</strong></div>
+    <div class="stat-row maybe"><span>~ Almost</span><strong>${count(1)}</strong></div>
+    <div class="stat-row missed"><span>✗ Missed</span><strong>${count(0)}</strong></div>
+    <div class="stat-row"><span>○ No response</span><strong>${count(null)}</strong></div>
+    <div class="stat-row"><span>Avg response time</span><strong>${avg}</strong></div>`,
+  };
 }
 
 function showSummary() {
   state.phase = "done";
   stopAudio();
-  savePosition(0);  // reached the end: the next session starts fresh
   showScreen("summary");
-  const r = state.sessionResults;
-  const got = r.filter((x) => x.quality === 2).length;
-  const maybe = r.filter((x) => x.quality === 1).length;
-  const missed = r.filter((x) => x.quality === 0).length;
-  const noResp = r.filter((x) => x.quality === null).length;
-  // Latency stats exclude every unanswered prompt — a timeout has no
-  // measured response time and averaging one in would be fiction.
-  const lats = r.filter((x) => typeof x.latencyMs === "number");
-  const avg = lats.length
-    ? (lats.reduce((s, x) => s + x.latencyMs, 0) / lats.length / 1000).toFixed(1) : "—";
-  const concepts = LESSON_ITEMS.filter((i) => i.type !== "prompt").length;
+  updateMediaMetadata("Session complete");
+  const lesson = state.sessionResults.filter((x) => x.phase !== "review");
+  const review = state.sessionResults.filter((x) => x.phase === "review");
+  const parts = [];
 
-  els.summaryBody.innerHTML = `
-    <div class="stat-row"><span>Items presented</span><strong>${r.length}</strong></div>
+  if (lesson.length) {
+    const s = summaryRows(lesson);
+    const concepts = LESSON_ITEMS.filter((i) => i.type !== "prompt").length;
+    parts.push(`
+    <h3 class="summary-heading">Lesson</h3>
+    <div class="stat-row"><span>Items presented</span><strong>${lesson.length}</strong></div>
     <div class="stat-row"><span>Concepts covered</span><strong>${concepts}</strong></div>
-    <div class="stat-row got"><span>✓ Got it</span><strong>${got}</strong></div>
-    <div class="stat-row maybe"><span>~ Almost</span><strong>${maybe}</strong></div>
-    <div class="stat-row missed"><span>✗ Missed</span><strong>${missed}</strong></div>
-    <div class="stat-row"><span>○ No response</span><strong>${noResp}</strong></div>
-    <div class="stat-row"><span>Avg response time</span><strong>${avg}s</strong>
-      </div>
+    ${s.html}`);
+  }
+
+  if (review.length) {
+    const s = summaryRows(review);
+    const rv = state.review || { replays: 0, deferred: [] };
+    const later = rv.deferred.map((id) => `“${ITEM_BY_ID[id].english}”`).join(", ");
+    parts.push(`
+    <h3 class="summary-heading">Review</h3>
+    <div class="stat-row"><span>Prompts asked</span><strong>${review.length}</strong></div>
+    ${s.html}
+    <div class="stat-row"><span>Lessons replayed</span><strong>${rv.replays}</strong></div>
+    ${later ? `<p class="summary-note">Coming back next time: ${later}.</p>` : ""}`);
+  }
+
+  els.summaryBody.innerHTML = parts.join("") + `
     <p class="summary-note">
       Missed items reappear sooner next session. Unanswered items keep their
       existing schedule — they were never assessed, so nothing was inferred
-      from the silence.${lats.length < r.length
-        ? ` Response time averages ${lats.length} timed ${lats.length === 1 ? "answer" : "answers"}.`
-        : ""}
-    </p>
-  `;
+      from the silence.
+    </p>`;
 }
 
 // ── MULTI-PRESS DETECTION ─────────────────────────────────
@@ -1057,7 +1291,7 @@ function handleAnswerPress() {
     if (n === 1) {
       playCue("got_it", () => rateAnswer(2));
     } else if (n === 2) {
-      playCue("come_back", () => rateAnswer(0));
+      playCue(missCue(), () => rateAnswer(0));
     } else {
       // Replay, then restart the window so they still get a chance to rate.
       speakAnswer(state.currentItem, awaitReport);
@@ -1081,6 +1315,11 @@ function handleTap() {
   // which resolves to a rating once you stop pressing.
   if (state.phase === "show_answer") {
     handleAnswerPress();
+    return;
+  }
+  // The review intro says "press one time to skip", so a press skips.
+  if (state.phase === "review_intro") {
+    skipReview();
     return;
   }
 
@@ -1114,6 +1353,9 @@ function handleAdvance() {
     nextItem();
   } else if (state.phase === "wait_response") {
     revealAnswer();
+  } else if (state.phase === "review_intro") {
+    // A real "next" button means go on, so the review starts now.
+    startReview("lesson");
   }
 }
 
@@ -1139,6 +1381,7 @@ document.addEventListener("keydown", (e) => {
 
 els.startBtn.addEventListener("click",    () => startLesson(0));
 els.continueBtn.addEventListener("click", () => startLesson(loadPosition()));
+els.reviewBtn.addEventListener("click",   () => startReview("menu"));
 els.btnRestart.addEventListener("click",  () => { updateContinueBtn(); showScreen("start"); });
 
 // ── MODULES SCREEN ────────────────────────────────────────
@@ -1274,6 +1517,7 @@ els.collapseAll.addEventListener("click",      () => setAllOpen(false));
 function updateMediaMetadata(item) {
   if (!("mediaSession" in navigator) || !("MediaMetadata" in window)) return;
   const title =
+    typeof item === "string" ? item :
     item.type === "prompt"  ? `Say: "${item.english}"` :
     item.type === "vowel"   ? `Vowel: ${item.vowelLetter}` :
     item.type === "worked"  ? `"${item.english}" → ${item.answer}` :
@@ -1324,7 +1568,7 @@ if ("mediaSession" in navigator) {
       clearTimeout(pressTimer); pressCount = 0;
       clearPhaseTimer();
       cancelClip();
-      playCue("come_back", () => rateAnswer(0));
+      playCue(missCue(), () => rateAnswer(0));
     }
     else if (state.currentItem) {
       stopAudio();

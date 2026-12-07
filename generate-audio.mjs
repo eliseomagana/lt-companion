@@ -249,6 +249,9 @@ const UI_CUES = {
   how_did_you_do: "How did you do?",
   got_it:    "Got it.",
   come_back: "We'll come back to that.",
+  review_intro: "Now let's review. Press one time to skip.",
+  go_back:   "Let's go back over that.",
+  next_time: "We'll pick this up next time.",
 };
 
 function buildCueSsml(text) {
