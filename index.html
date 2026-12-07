@@ -248,9 +248,24 @@
         <h2 id="quiz-results-title"></h2>
         <div id="quiz-results-body"></div>
       </div>
-      <button id="btn-quiz-copy" class="btn-primary">Copy my results</button>
-      <button id="btn-quiz-download" class="btn-secondary">Download results (.json)</button>
-      <p id="quiz-export-status" class="quiz-status" aria-live="polite"></p>
+      <!-- Sending is two steps, in order: copy, then email and paste.
+           Nothing leaves the device until the learner sends it. -->
+      <div class="card send-card">
+        <h3 class="summary-heading">Send your results</h3>
+        <ol class="send-steps">
+          <li>
+            <p class="send-step-text"><span class="send-step-n">1</span> Copy your results.</p>
+            <button id="btn-quiz-copy" class="btn-primary">Copy my results</button>
+          </li>
+          <li>
+            <p class="send-step-text"><span class="send-step-n">2</span> Open an email, paste your results into the message, and send it.</p>
+            <a id="btn-quiz-email" class="btn-secondary" href="#">Email my results</a>
+            <p class="quiz-tip">No email app? Send them to <span class="send-address" id="quiz-email-address"></span></p>
+          </li>
+        </ol>
+        <p id="quiz-export-status" class="quiz-status" aria-live="polite"></p>
+      </div>
+      <button id="btn-quiz-download" class="btn-secondary">Or download results (.json)</button>
       <button id="btn-quiz-done" class="btn-secondary">Back to start</button>
     </div>
   </section>

@@ -469,7 +469,7 @@ function saveSpeed(v) {
 // ── BUILD STAMP ───────────────────────────────────────────
 // Bump this whenever behavior changes. The debug panel prints it so
 // you can tell instantly whether the browser served a cached file.
-const BUILD = "2026-12-06 · review section";
+const BUILD = "2026-12-07 · email results, Spanish track title";
 
 // ── TIMING ────────────────────────────────────────────────
 // Language Transfer's own recordings leave roughly 3–5s of silence
@@ -894,6 +894,7 @@ function revealAnswer(opts) {
   state.phase = "show_answer";
   stopAudio();
   showScreen("answer");
+  updateMediaMetadata(item, true);
 
   els.answerEnglish.textContent = `"${item.english}"`;
   els.answerText.textContent = item.answer;
@@ -1514,17 +1515,23 @@ els.expandAll.addEventListener("click",        () => setAllOpen(true));
 els.collapseAll.addEventListener("click",      () => setAllOpen(false));
 
 // ── MEDIA SESSION API ─────────────────────────────────────
-function updateMediaMetadata(item) {
+// The lock screen, notification and a connected car show this as the track.
+// A prompt shows only the English until the answer is revealed (anything
+// sooner would spoil the recall); from the reveal on, the Spanish is the
+// title, so a learner can read the word without unlocking the phone.
+function updateMediaMetadata(item, revealed = false) {
   if (!("mediaSession" in navigator) || !("MediaMetadata" in window)) return;
+  const answer = revealed && typeof item === "object";
   const title =
     typeof item === "string" ? item :
+    answer                  ? item.answer :
     item.type === "prompt"  ? `Say: "${item.english}"` :
     item.type === "vowel"   ? `Vowel: ${item.vowelLetter}` :
     item.type === "worked"  ? `"${item.english}" → ${item.answer}` :
     getModuleTag(item);
   navigator.mediaSession.metadata = new MediaMetadata({
     title,
-    artist: "LT Companion · Spanish",
+    artist: answer ? `"${item.english}" in Spanish` : "LT Companion · Spanish",
     album:  "Language Transfer",
   });
 }
@@ -1741,7 +1748,31 @@ const qel = {
   resultsTitle:document.getElementById("quiz-results-title"),
   resultsBody: document.getElementById("quiz-results-body"),
   exportStatus:document.getElementById("quiz-export-status"),
+  email:       document.getElementById("btn-quiz-email"),
+  emailAddress:document.getElementById("quiz-email-address"),
 };
+
+// Results travel by the learner's own email: nothing leaves the device
+// until they send it. The address is also shown as text, for a device with
+// no mail app set up (where a mailto: link does nothing).
+const RESEARCHER_EMAIL = "emagana6+cs6460@gatech.edu";
+
+function resultMailto(r) {
+  const when = r.phase === "pre" ? "before the lessons" : "after the lessons";
+  const subject = `LT Companion results: ${r.participant}, ${when}`;
+  const body = "Paste your results below this line, then send.\n\n";
+  // "+" is encoded: some mail handlers read a bare "+" as a space.
+  return `mailto:${RESEARCHER_EMAIL.replace("+", "%2B")}` +
+    `?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+// Step 2 is the main button only once step 1 is done, so the order reads
+// at a glance: copy, then email.
+function setSendStep(copied) {
+  els.quizCopy.className = copied ? "btn-secondary" : "btn-primary";
+  els.quizCopy.textContent = copied ? "Copied ✓ (copy again)" : "Copy my results";
+  qel.email.className = copied ? "btn-primary" : "btn-secondary";
+}
 
 function showQuizView(name) {
   for (const v of ["intro", "question", "results"]) qel[v].classList.toggle("hidden", v !== name);
@@ -1764,10 +1795,14 @@ function refreshQuizIntro() {
   mine.forEach((r) => {
     const row = el("div", "quiz-history-row");
     const when = new Date(r.finishedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    const copy = el("button", "btn-chip", "Copy again");
+    const copy = el("button", "btn-chip", "1. Copy");
     copy.type = "button";
     copy.addEventListener("click", () => copyQuizResult(r, copy));
-    row.append(el("span", null, `${r.phase === "pre" ? "Before" : "After"} the lessons · ${when}`), copy);
+    const email = el("a", "btn-chip", "2. Email");
+    email.href = resultMailto(r);
+    const actions = el("span", "quiz-history-actions");
+    actions.append(copy, email);
+    row.append(el("span", null, `${r.phase === "pre" ? "Before" : "After"} the lessons · ${when}`), actions);
     qel.history.append(row);
   });
 }
@@ -1875,12 +1910,15 @@ function finishQuiz() {
 function renderQuizResults() {
   const r = quiz.result;
   qel.exportStatus.textContent = "";
+  qel.email.href = resultMailto(r);
+  qel.emailAddress.textContent = RESEARCHER_EMAIL;
+  setSendStep(false);
   qel.resultsBody.replaceChildren();
   if (r.phase === "pre") {
     qel.resultsTitle.textContent = "All done, thank you";
     qel.resultsBody.append(el("p", "quiz-lead",
-      "Your answers are saved on this device only. Copy or download them below " +
-      "and send them to the researcher."));
+      "Your answers are saved on this device only. To send them to the " +
+      "researcher, follow the two steps below."));
     return;
   }
   // After the post-test nothing is left to protect, so the learner gets
@@ -1915,7 +1953,7 @@ function renderQuizResults() {
   });
   review.append(list);
   qel.resultsBody.append(review,
-    el("p", "quiz-lead", "Copy or download your answers below and send them to the researcher."));
+    el("p", "quiz-lead", "To send your answers to the researcher, follow the two steps below."));
 }
 
 function quizFileName(r) {
@@ -1942,9 +1980,10 @@ async function copyQuizResult(r, button) {
     try { ok = document.execCommand("copy"); } catch {}
     ta.remove();
   }
-  const msg = ok ? "Copied. Paste it into your message to the researcher."
-                 : "Couldn't copy here. Use Download instead.";
+  const msg = ok ? "Copied. Now tap Email my results and paste into the message."
+                 : "Couldn't copy here. Download the file instead and attach it to your email.";
   if (button && button !== els.quizCopy) { button.textContent = ok ? "Copied" : "Copy failed"; return; }
+  if (ok) setSendStep(true);
   qel.exportStatus.textContent = msg;
 }
 

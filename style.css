@@ -775,6 +775,28 @@ p { color: var(--muted); font-size: 0.95rem; }
 
 .quiz-status { min-height: 1.2em; font-size: .85rem; text-align: center; color: var(--text); }
 
+/* Send results: numbered steps, copy first, then email */
+a.btn-primary, a.btn-secondary, a.btn-chip { text-decoration: none; }
+.send-card { display: flex; flex-direction: column; gap: .75rem; }
+.send-card .quiz-status { margin: 0; }
+.send-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1rem; }
+.send-steps li { display: flex; flex-direction: column; gap: .5rem; }
+.send-step-text { display: flex; align-items: flex-start; gap: .6rem; font-size: .9rem; line-height: 1.45; }
+.send-step-n {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.send-address { font-family: var(--mono); overflow-wrap: anywhere; user-select: all; }
+.quiz-history-actions { display: flex; gap: .4rem; }
+
 /* ── MODULES SCREEN ───────────────────────────────────── */
 .modules-head {
   display: flex;

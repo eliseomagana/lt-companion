@@ -323,6 +323,7 @@ table below; this one covers the lesson.
 | Modules screen: start anywhere, with a warning | Learner control, for returning learners and graders, set against the lesson's sequencing (invariant 2). The warning names the tradeoff, and the session records where it began | A strictly linear course, which makes a returning learner or a grader replay everything |
 | Voices and rate frozen for the pilot | Experimental control: a voice change mid-study is a confound | Switching to a more realistic voice or professional recordings now (a Milestone 2 question; the right future investment, but not mid-study) |
 | Presses are counted in the app (1 / 2 / 3) | Accessibility: works with a one-button headset, where the OS never sends next/previous | Relying on the OS to send next/previous, which many headsets never do |
+| At the reveal, the track title (lock screen, notification, car display) becomes the Spanish answer | Accessibility for eyes-busy contexts and the modality principle: a glance confirms what was heard, without unlocking. During the prompt it shows only the English, so recall isn't spoiled (retrieval practice) | Showing the answer from the start of the prompt (spoils recall); never showing it (the learner must unlock to read it) |
 | A review after the lesson, weak items weighted, copies dealt in shuffled rounds | Retrieval practice (Roediger & Karpicke 2006) and spacing (Cepeda et al. 2006): repeats spread across the review, never back to back; interleaving modules is a desirable difficulty (Bjork & Bjork 2011) | Replaying the lesson; repeating a missed item immediately (echo, not recall) |
 | Missed items loop at most three times, with the teaching replayed on the second miss, then handed to SM-2 | Judgments of learning (Koriat & Bjork 2005): a loop that only ends on "got it" collects presses to escape, not judgments. Accessibility: a hands-free learner can't get out of an endless loop | Repeating until the learner says "got it" |
 | SM-2 moves a card at most once a day, except on a miss | Spacing: an interval should reflect recall after a delay, not three answers in ten minutes | Feeding every review rating to SM-2, which pushes an item out two weeks after one sitting |
@@ -439,6 +440,7 @@ but its Spanish is never given or asked, so it stays transfer.
 | Per-item `latencyMs`, timed from the end of the spoken prompt as in lesson prompts | Judgments of learning (Koriat & Bjork 2005): latency is an objective fluency signal beside the accuracy score | Accuracy only |
 | Participant code, typed once, stored in `lt_participant`, in every export | Ethics (data minimization): a code pairs pre with post without identifying anyone | Names or emails (identifying); fully anonymous (pre and post can't be paired) |
 | Export is "Copy my results" (compact JSON) plus a `.json` download; no backend | Ethics / privacy, as committed in the proposal: the learner decides when data leaves the device | A server or analytics endpoint collecting results automatically |
+| Sent by the learner's own email: copy, then a `mailto:` with the subject filled in; the learner pastes | Ethics / privacy: the only third party is a mail provider the learner already uses and chooses, the content is a participant code and answers, and pasting lets them see exactly what they send | A form or upload endpoint (a third party receives data by default); results pre-filled in the link (unseen by the learner, and long links get cut off) |
 | Revised items (above) | Construct validity and invariant 2: an item must measure the category it's in | Keeping "special" and "moment" |
 | capital and animal removed (11 items, not 13) | Construct validity: an item no one can fail carries no information, and Module 2's stress shift isn't observable in typing | Scoring them normally (free points inflating every score); keeping them as an attention check (everyone passes, so it checks nothing) |
 
@@ -462,8 +464,19 @@ are not Spanish spellings and don't count. Matching ignores case, spacing
 and punctuation. A prompt answered before its audio finished records
 `latencyMs: 0`. An empty Enter does
 nothing; "I don't know" records `given: ""`. Every finished
-administration is also kept in `lt_quiz_results`, so "Copy again" works
-from the intro. Leaving midway saves nothing.
+administration is also kept in `lt_quiz_results`, so "1. Copy / 2. Email"
+works again from the intro. Leaving midway saves nothing.
+
+**Sending:** two numbered steps on the results screen, *1. Copy my
+results* then *2. Email my results*. Email is a `mailto:` to
+`RESEARCHER_EMAIL` (emagana6+cs6460@gatech.edu, `+` sent as `%2B` because
+some handlers read a bare `+` as a space) with the subject
+`LT Companion results: {participant}, before|after the lessons` and a body
+that says to paste below. The results are **not** put in the link: the
+learner pastes them, so they see what they send, and nothing depends on
+mailto length limits. Email becomes the main button only after a
+successful copy; if copy fails, the status says to download the file and
+attach it. The address is also shown as text, for devices with no mail app.
 
 ### Known limits
 
