@@ -49,7 +49,7 @@ HTTPS, or deploy.
 | `generate-audio.mjs` | Generates the real audio from `LESSON_ITEMS` via Azure/OpenAI TTS, plus the cues. |
 | `generate-sounds.mjs` | Synthesizes the wait sounds locally. No API. |
 | `pronunciations.json` | Pronunciation dictionary: fixes a written fragment everywhere it's spoken. |
-| `review.mjs` | Local review tool: listen, see the SSML, edit scripts, regenerate one clip. |
+| `review.mjs` | Local review tool: listen, edit captions and the spoken script in separate boxes (marker chips, drag-and-drop, `/` menu), see the SSML, regenerate one clip. |
 | `review-notes.json` | Per-item review status and notes, written by the review tool. |
 
 ---
@@ -66,6 +66,14 @@ modules. Four types:
 - **`prompt`** — the learner produces the answer. Has `english`, `answer`,
   `hint`, and `rules`: the ids of the teaching items it depends on (the
   review replays them). This is the only type that is assessed.
+
+Any `concept`, `vowel` or `worked` item may also have **`script`**: what
+the voice says, when it differs from the on-screen `caption`. Without it,
+the caption (markers and all) is the script. With it, `caption` is
+plain on-screen text and `script` alone drives the audio (`scriptFor()` in
+the generator; the TTS fallback in `app.js` also prefers it). The review
+tool writes `script` only when the two genuinely differ and removes it once
+they match again, so most items have just a `caption`.
 
 Modules: 0 vowels · 1 `-tion→-ción` · 2 `-al` stress shift · 3 `-ic→-ico` ·
 4 verb I-form · 5 chaining. Module membership is a hardcoded list in
@@ -198,7 +206,10 @@ can only be read.
 generator; `{{ipa:shown|ipa}}` gives an exact Spanish sound and
 `{{say:shown|spoken}}` speaks a substitute, each showing only `shown`.
 `{{pause}}` (1s) or `{{pause:2s}}` / `{{pause:500ms}}` (max 5s) inserts a
-silence and shows nothing.
+silence and shows nothing. Write a pause after a word, with spaces on
+both sides (`front. {{pause:2s}} Spanish`): stripping removes it together
+with the space before it, so a pause inside or against a word joins words
+in the caption. The review tool places pauses this way automatically.
 `stripLangMarkers()` **must** run before any caption reaches the screen,
 and must accept every marker form the generator's `OVERRIDE_RE` does.
 
@@ -241,10 +252,28 @@ node generate-sounds.mjs           # wait sounds; rerun after changing a timeout
 node --env-file=.env review.mjs    # review tool at http://127.0.0.1:5500
 ```
 
-The review tool edits `caption`/`english`/`answer`/`hint` in `app.js` by
-replacing one field in one item, re-parsing, and restoring the file if the
-value doesn't round-trip. Regeneration runs the real generator, so the
-manifest stays authoritative.
+The review tool edits `caption`/`script`/`english`/`answer`/`hint` in
+`app.js` by replacing one field in one item, re-parsing, and restoring the
+file if the value doesn't round-trip. Regeneration runs the real generator,
+so the manifest stays authoritative.
+
+Its editor shows two boxes. **On screen** is the plain caption a learner
+reads. **Spoken** is what the voice says, with markers highlighted in
+color. While the two match, editing Spoken updates On screen. Editing On
+screen separately splits them (saved as `caption` + `script`), with a
+warning and a "Match the spoken words" button to join them again. Markers
+never need typing:
+- select words and click a voice chip (Spanish, English, Exact sound, Say
+  instead) to wrap them;
+- click or drag a pause chip (0.25s–5s); a voice chip dropped on a word
+  wraps that word;
+- type `/` for a filtered menu (`/2` gives a 2-second pause, `/sp`
+  Spanish).
+
+Pauses snap to the end of the nearest word, never inside a word or marker.
+Ctrl+S saves; Ctrl+Enter saves and regenerates. Below the editor, "What
+the voice is sent" renders the exact SSML. Restart the tool after pulling
+changes to `review.mjs`: it serves its page from memory.
 
 The Azure resource is F0 tier in **westus2** — East US is blocked by the
 Azure for Students region policy, so don't "fix" the region back. Keys can

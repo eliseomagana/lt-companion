@@ -469,7 +469,7 @@ function saveSpeed(v) {
 // ── BUILD STAMP ───────────────────────────────────────────
 // Bump this whenever behavior changes. The debug panel prints it so
 // you can tell instantly whether the browser served a cached file.
-const BUILD = "2026-12-07 · email results, Spanish track title";
+const BUILD = "2026-12-07 · separate spoken script";
 
 // ── TIMING ────────────────────────────────────────────────
 // Language Transfer's own recordings leave roughly 3–5s of silence
@@ -562,7 +562,7 @@ function playItem(item, onEnd) {
   lessonAudio.onerror = () => {
     state.audioPaused = false;
     // Audio file missing — fall back to TTS
-    const text = item.caption || item.hint || item.english || "";
+    const text = stripLangMarkers(item.script || item.caption || item.hint || item.english || "");
     ttsFallback(text, "en-US", onEnd);
   };
 
@@ -576,7 +576,7 @@ function playItem(item, onEnd) {
     .catch((e) => {
       // Interrupted by a press or the next clip, not a failed file.
       if (e.name === "AbortError") return;
-      const text = item.caption || item.hint || item.english || "";
+      const text = stripLangMarkers(item.script || item.caption || item.hint || item.english || "");
       ttsFallback(text, "en-US", onEnd);
     });
 }

@@ -26,7 +26,7 @@ const PORT = Number(process.env.REVIEW_PORT) || 5500;
 const APP = path.join(ROOT, "app.js");
 const NOTES = path.join(ROOT, "review-notes.json");
 const DICT = path.join(ROOT, "pronunciations.json");
-const EDITABLE = ["caption", "english", "answer", "hint"];
+const EDITABLE = ["caption", "script", "english", "answer", "hint"];
 
 // ── Data ──────────────────────────────────────────────────────────────
 function readJson(file, fallback) {
@@ -58,6 +58,7 @@ function snapshot() {
       type: item.type,
       module: modules[item.id] || "",
       caption: item.caption ?? null,
+      script: item.script ?? null,
       english: item.english ?? null,
       answer: item.answer ?? null,
       hint: item.hint ?? null,
@@ -77,10 +78,27 @@ function snapshot() {
 const STRING_RE = "(`(?:[^`\\\\]|\\\\[\\s\\S])*`|\"(?:[^\"\\\\]|\\\\.)*\")";
 
 function toLiteral(field, value) {
-  if (field === "caption" || field === "hint") {
+  if (field === "caption" || field === "script" || field === "hint") {
     return "`" + value.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${") + "`";
   }
   return JSON.stringify(value);
+}
+
+// `script` is optional: it exists only while the spoken words differ from
+// the caption. null removes it; a value replaces it or adds it right after
+// the caption.
+function setField(block, id, field, value) {
+  const re = new RegExp(`\\n    ${field}: ${STRING_RE},`);
+  if (value == null) {
+    if (field !== "script") throw new Error(`${field} can't be removed`);
+    return block.replace(re, "");
+  }
+  const line = `\n    ${field}: ${toLiteral(field, value)},`;
+  if (re.test(block)) return block.replace(re, () => line);
+  if (field !== "script") throw new Error(`${id} has no ${field} field to edit`);
+  const caption = new RegExp(`\\n    caption: ${STRING_RE},`);
+  if (!caption.test(block)) throw new Error(`${id} has no caption to put a script after`);
+  return block.replace(caption, (all) => all + line);
 }
 
 function saveFields(id, fields) {
@@ -93,16 +111,14 @@ function saveFields(id, fields) {
 
   for (const [field, value] of Object.entries(fields)) {
     if (!EDITABLE.includes(field)) throw new Error(`${field} is not editable`);
-    const re = new RegExp(`(\\n    ${field}: )${STRING_RE},`);
-    if (!re.test(block)) throw new Error(`${id} has no ${field} field to edit`);
-    block = block.replace(re, (_, pre) => `${pre}${toLiteral(field, value)},`);
+    block = setField(block, id, field, value);
   }
 
   fs.writeFileSync(APP, original.slice(0, start) + block + original.slice(end));
   try {
     const item = loadItems().find((i) => i.id === id);
     for (const [field, value] of Object.entries(fields)) {
-      if (item[field] !== value) throw new Error(`${field} did not round-trip`);
+      if ((item[field] ?? null) !== (value ?? null)) throw new Error(`${field} did not round-trip`);
     }
   } catch (e) {
     fs.writeFileSync(APP, original);
@@ -240,7 +256,7 @@ const PAGE = String.raw`<!doctype html>
   nav a.active { background: var(--accent-bg); }
   .dot { width: .55rem; height: .55rem; border-radius: 50%; flex-shrink: 0; background: var(--border); }
   .dot.ok { background: var(--ok); } .dot.needs_work { background: var(--warn); } .dot.flagged { background: var(--flag); }
-  section { padding: 1.25rem; max-width: 900px; width: 100%; }
+  section { padding: 1.25rem; max-width: 1200px; width: 100%; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: 1rem; }
   .card h3 { margin: 0 0 .6rem; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
   .title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem; margin-bottom: 1rem; }
@@ -271,6 +287,51 @@ const PAGE = String.raw`<!doctype html>
   td input, td select { width: 100%; }
   .dirty { color: var(--warn); font-size: .8rem; }
   .err { color: var(--flag); }
+
+  /* Edit: on-screen and spoken side by side when there's room */
+  .edit-grid { display: grid; gap: 1.1rem; grid-template-columns: 1fr; }
+  @media (min-width: 1150px) { .edit-grid { grid-template-columns: 1fr 1fr; } }
+  .box-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; margin: 0 0 .4rem; font-size: .78rem; color: var(--muted); }
+  .box-label strong { color: var(--text); font-size: .9rem; }
+  textarea.plain { min-height: 9rem; resize: none; overflow: hidden; font: 15px/1.6 var(--font); padding: .6rem .7rem; }
+  .sync { margin-top: .45rem; font-size: .8rem; }
+  .sync .ok { color: var(--ok); } .sync .warn { color: var(--warn); }
+  .sync button { margin-top: .35rem; }
+  .hint { margin: .45rem 0 0; font-size: .75rem; color: var(--muted); }
+
+  /* Palette chips: click or drag */
+  .palette { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-bottom: .5rem; }
+  .palette .group { font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 .1rem 0 .35rem; }
+  .palette .group:first-child { margin-left: 0; }
+  .chip { font-size: .78rem; padding: .18rem .6rem; border-radius: 999px; border: 1px solid transparent; cursor: grab; user-select: none; }
+  .chip:hover, .chip:focus-visible { border-color: currentColor; outline: none; }
+  .chip:active { cursor: grabbing; }
+
+  /* The spoken box: transparent text over a highlighted copy. Both layers
+     must share every metric, or the colours drift off the words. */
+  .editor { position: relative; }
+  .editor .backdrop, .editor textarea.marked {
+    font: 15px/1.6 var(--font); padding: .6rem .7rem; border: 1px solid var(--border); border-radius: 10px;
+    white-space: pre-wrap; overflow-wrap: break-word; letter-spacing: normal; tab-size: 4; margin: 0; }
+  .editor .backdrop { position: absolute; inset: 0; overflow: hidden; color: var(--text); background: var(--surface2); pointer-events: none; }
+  .editor .mirror { visibility: hidden; background: none; }
+  .editor textarea.marked { position: relative; display: block; width: 100%; min-height: 9rem; resize: none; overflow: hidden;
+    background: transparent; color: transparent; caret-color: var(--text); }
+  .editor textarea.marked::selection { background: rgba(123,108,246,.35); color: transparent; }
+  .editor textarea.marked:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  mark { color: inherit; background: none; border-radius: 3px; }
+  .t-es { background: var(--es-bg); color: var(--es); }
+  .t-en { background: var(--en-bg); color: var(--en); }
+  .t-ipa { background: var(--ipa-bg); color: var(--ipa); }
+  .t-say { background: var(--say-bg); color: var(--say); }
+  .t-brk { background: var(--accent-bg); color: var(--accent); }
+
+  /* "/" menu */
+  .ta-menu { position: absolute; z-index: 5; min-width: 240px; max-height: 260px; overflow: auto; padding: .25rem;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.22); }
+  .ta-item { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem .55rem; border-radius: 6px; cursor: pointer; font-size: .85rem; }
+  .ta-item small { color: var(--muted); }
+  .ta-item.on, .ta-item:hover { background: var(--accent-bg); }
 </style>
 </head>
 <body>
@@ -363,19 +424,235 @@ function renderList() {
 }
 
 // ── Item detail ──
-function fieldsFor(it) {
-  if (it.type === "prompt") return ["english", "answer", "hint"];
-  if (it.type === "worked") return ["caption", "english", "answer"];
-  return ["caption"];
+// Captions: the on-screen text with every marker removed, exactly as the
+// app's stripLangMarkers() shows it.
+const strip = (t) => String(t)
+  .replace(/ ?\{\{pause[^}]*\}\}/gi, "")
+  .replace(/\{\{(?:es|en|ipa|say):([^}|]*)(?:\|[^}]*)?\}\}/gi, "$1");
+
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const grow = (ta) => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; };
+
+// Markers drawn in colour behind the (transparent) text of the spoken box.
+const TOKEN_RE = /\{\{pause(?::[^}]*)?\}\}|\{\{(es|en|ipa|say):[^}]*\}\}/gi;
+function highlight(text) {
+  let out = "", last = 0, m;
+  TOKEN_RE.lastIndex = 0;
+  while ((m = TOKEN_RE.exec(text))) {
+    out += esc(text.slice(last, m.index));
+    out += '<mark class="t-' + (m[1] ? m[1].toLowerCase() : "brk") + '">' + esc(m[0]) + "</mark>";
+    last = m.index + m[0].length;
+  }
+  // A trailing newline needs a character after it, or the last line collapses.
+  return out + esc(text.slice(last)) + (text.endsWith("\n") ? " " : "");
 }
+
+const VOICES = [
+  { kind: "es",  label: "Spanish",     note: "say it in Spanish",      terms: "es espanol" },
+  { kind: "en",  label: "English",     note: "force English",          terms: "en" },
+  { kind: "ipa", label: "Exact sound", note: "shown | IPA sound",      terms: "ipa phoneme" },
+  { kind: "say", label: "Say instead", note: "shown | spoken words",   terms: "substitute alias" },
+];
+const PAUSES = [
+  { len: "0.25s", note: "a breath" }, { len: "0.5s", note: "short" }, { len: "1s", note: "" },
+  { len: "1.5s", note: "" }, { len: "2s", note: "long" }, { len: "3s", note: "" },
+  { len: "5s", note: "longest allowed" },
+];
+const MENU = [
+  ...PAUSES.map((p) => ({ label: "Pause " + p.len, note: p.note, terms: "pause", pause: p.len })),
+  ...VOICES.map((v) => ({ label: v.label, note: v.note, terms: v.terms, kind: v.kind })),
+];
+
+const twoPart = (kind) => kind === "ipa" || kind === "say";
+const voiceTemplate = (kind) => "{{" + kind + ":" + (twoPart(kind) ? "|" : "") + "}}";
+
+// Insert through the editing command where possible, so Ctrl+Z undoes it.
+function insertAt(ta, text, start, end, caretBack) {
+  ta.focus();
+  ta.setSelectionRange(start, end);
+  let ok = false;
+  try { ok = document.execCommand("insertText", false, text); } catch (e) {}
+  if (!ok) { ta.setRangeText(text, start, end, "end"); ta.dispatchEvent(new Event("input")); }
+  if (caretBack) { const p = start + text.length - caretBack; ta.setSelectionRange(p, p); }
+}
+
+// A pause never lands inside a word or a marker. It goes right after the
+// word it touches (and that word's punctuation), as "word {{pause}} next":
+// strip() removes it with the space before it, so the caption keeps its spaces.
+const isWordChar = (c) => !!c && /[\p{L}\p{N}'’-]/u.test(c);
+function markerAround(text, p) {
+  const re = /\{\{[^}]*\}\}/g;
+  let m;
+  while ((m = re.exec(text))) if (m.index < p && p < m.index + m[0].length) return [m.index, m.index + m[0].length];
+  return null;
+}
+function wordAround(text, p) {
+  let a = p, b = p;
+  while (isWordChar(text[a - 1])) a--;
+  while (isWordChar(text[b])) b++;
+  return a < b ? [a, b] : null;
+}
+function pauseSpot(text, p) {
+  const mk = markerAround(text, p);
+  if (mk) p = mk[1];
+  else if (isWordChar(text[p - 1]) && isWordChar(text[p])) while (isWordChar(text[p])) p++;
+  if (isWordChar(text[p - 1]) || text[p - 1] === "}") while (/[.,;:!?"”)\]]/.test(text[p] || "")) p++;
+  while (p > 0 && /\s/.test(text[p - 1])) p--;
+  return p;
+}
+
+function insertPause(ta, len, at) {
+  const p = pauseSpot(ta.value, at);
+  insertAt(ta, (p > 0 ? " " : "") + "{{pause:" + len + "}}", p, p);
+}
+
+// A voice dropped onto a word wraps that word; elsewhere it opens an empty marker.
+function dropVoice(ta, kind, at) {
+  const mk = markerAround(ta.value, at);
+  if (mk) return wrapWith(ta, kind, mk[1], mk[1]);
+  const w = wordAround(ta.value, at);
+  if (w) wrapWith(ta, kind, w[0], w[1]);
+  else wrapWith(ta, kind, at, at);
+}
+
+// The chip being dragged, if any: lets a drop be placed properly, and lets
+// the On screen box refuse it.
+let dragged = null;
+
+// With words selected, wrap them; otherwise drop in an empty marker with
+// the caret where the words go.
+function wrapWith(ta, kind, start, end) {
+  const sel = ta.value.slice(start, end);
+  if (sel) insertAt(ta, "{{" + kind + ":" + sel + (twoPart(kind) ? "|" : "") + "}}", start, end, twoPart(kind) ? 2 : 0);
+  else insertAt(ta, voiceTemplate(kind), start, end, twoPart(kind) ? 3 : 2);
+}
+
+// The spoken box: a textarea over a highlighted copy of its text, a palette
+// to click or drag from, and a "/" menu.
+function markerEditor(initial, onChange) {
+  const backdrop = h("div", { class: "backdrop", "aria-hidden": "true" });
+  const mirror = h("div", { class: "backdrop mirror", "aria-hidden": "true" });
+  const ta = h("textarea", { class: "marked", spellcheck: "false", "aria-label": "Spoken script" });
+  const menu = h("div", { class: "ta-menu", role: "listbox", hidden: true });
+  const box = h("div", { class: "editor" }, backdrop, mirror, ta, menu);
+  ta.value = initial;
+
+  let slash = null, choices = [], pick = 0;
+  const paint = () => { backdrop.innerHTML = highlight(ta.value); grow(ta); };
+  const closeMenu = () => { menu.hidden = true; slash = null; };
+  const choose = (i) => {
+    const c = choices[i], at = slash;
+    closeMenu();
+    // Remove the "/query"; for a pause, the space typed before it too, when
+    // nothing but space or the end follows (the pause brings its own space).
+    const v = ta.value;
+    const trim = c.pause && /\s/.test(v[at.start - 1] || "") && !/\S/.test(v[at.end] || "") ? 1 : 0;
+    insertAt(ta, "", at.start - trim, at.end);
+    if (c.pause) insertPause(ta, c.pause, at.start - trim);
+    else wrapWith(ta, c.kind, at.start, at.start);
+  };
+  const drawMenu = () => {
+    menu.replaceChildren(...choices.map((c, i) => h("div", {
+      class: "ta-item" + (i === pick ? " on" : ""), role: "option",
+      onmousedown: (e) => { e.preventDefault(); choose(i); },
+    }, h("span", {}, c.label), h("small", {}, c.note || ""))));
+    menu.hidden = false;
+    const on = menu.querySelector(".on");
+    if (on) on.scrollIntoView({ block: "nearest" });
+  };
+  const placeMenu = () => {
+    mirror.innerHTML = esc(ta.value.slice(0, slash.end)) + '<span class="probe">​</span>';
+    const p = mirror.querySelector(".probe");
+    menu.style.left = Math.max(0, Math.min(p.offsetLeft, box.clientWidth - 250)) + "px";
+    menu.style.top = (p.offsetTop + p.offsetHeight + 4) + "px";
+  };
+  // "/" at the start or after a space opens the menu; what follows filters it.
+  const detectSlash = () => {
+    const pos = ta.selectionStart;
+    if (pos !== ta.selectionEnd) return closeMenu();
+    const m = ta.value.slice(0, pos).match(/(^|\s)\/([\w.]*)$/);
+    if (!m) return closeMenu();
+    const q = m[2].toLowerCase();
+    // Matches at the start of a word come first: "/2" puts 2s above 0.25s.
+    const words = (c) => (c.label + " " + c.terms).toLowerCase();
+    const starts = (c) => words(c).split(/\s+/).some((w) => w.startsWith(q));
+    choices = MENU.filter((c) => words(c).includes(q))
+      .sort((a, b) => Number(!starts(a)) - Number(!starts(b)));
+    if (!choices.length) return closeMenu();
+    slash = { start: pos - m[2].length - 1, end: pos };
+    pick = 0;
+    drawMenu();
+    placeMenu();
+  };
+
+  // The browser drops a chip's text where the mouse let go, selected; take it
+  // out and place it properly (pauses between words, voices around one).
+  const placeDrop = (d) => {
+    const s = ta.selectionStart, e = ta.selectionEnd;
+    insertAt(ta, "", s, e);
+    if (d.pause) insertPause(ta, d.pause, s);
+    else dropVoice(ta, d.kind, s);
+  };
+  ta.addEventListener("input", (e) => {
+    if (e.inputType === "insertFromDrop" && dragged) { const d = dragged; dragged = null; placeDrop(d); }
+    paint(); detectSlash(); onChange();
+  });
+  ta.addEventListener("click", closeMenu);
+  ta.addEventListener("blur", () => setTimeout(closeMenu, 150));
+  ta.addEventListener("keydown", (e) => {
+    if (menu.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      pick = (pick + (e.key === "ArrowDown" ? 1 : choices.length - 1)) % choices.length;
+      drawMenu();
+    } else if (e.key === "Enter" || e.key === "Tab") {
+      e.preventDefault();
+      choose(pick);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      closeMenu();
+    }
+  });
+
+  // Chips: click to insert at the caret (voices wrap the selected words),
+  // or drag one into the text. A blurred textarea keeps its selection.
+  const chip = (label, cls, token, title, onclick, drag) => h("span", {
+    class: "chip " + cls, draggable: "true", role: "button", tabindex: "0", title, "aria-label": label,
+    onclick, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onclick(); } },
+    ondragstart: (e) => { dragged = drag; e.dataTransfer.setData("text/plain", token); e.dataTransfer.effectAllowed = "copy"; },
+    ondragend: () => { dragged = null; },
+  }, label);
+  const palette = h("div", { class: "palette" },
+    h("span", { class: "group" }, "Voice"),
+    VOICES.map((v) => chip(v.label, "t-" + v.kind, voiceTemplate(v.kind),
+      "Select words, then click: " + v.note,
+      () => wrapWith(ta, v.kind, ta.selectionStart, ta.selectionEnd), { kind: v.kind })),
+    h("span", { class: "group" }, "Pause"),
+    PAUSES.map((p) => chip(p.len, "t-brk", "{{pause:" + p.len + "}}",
+      "Click to insert at the cursor, or drag into the text",
+      () => insertPause(ta, p.len, ta.selectionEnd), { pause: p.len })));
+
+  requestAnimationFrame(paint);
+  return {
+    el: h("div", {}, palette, box,
+      h("p", { class: "hint" }, "Select words, then click a voice to wrap them · click or drag a pause into the text · or type ",
+        h("code", {}, "/"), " for a menu (", h("code", {}, "/2"), " → 2-second pause, ", h("code", {}, "/sp"), " → Spanish)")),
+    value: () => ta.value,
+  };
+}
+
+let isDirty = () => false;
+
 const FIELD_HELP = {
-  caption: "Spoken script (and on-screen caption)",
-  english: it => it.type === "prompt" ? "English prompt, spoken as “How do you say: …”" : "English shown on screen",
-  answer: it => it.type === "prompt" ? "Spanish answer (its own clip, native voice)" : "Spanish shown on screen",
-  hint: "Hint (screen only, never spoken)",
+  english: (it) => it.type === "prompt" ? "English prompt, spoken as “How do you say: …”" : "English shown on screen",
+  answer: (it) => it.type === "prompt" ? "Spanish answer (its own clip, native voice)" : "Spanish shown on screen",
+  hint: () => "Hint (screen only, never spoken)",
 };
 
 function select(id) {
+  if (id !== current && isDirty() && !confirm("You have unsaved changes. Leave this item anyway?")) return;
+  isDirty = () => false;
+  document.onkeydown = null;
   current = id;
   history.replaceState(null, "", "#" + id);
   renderList();
@@ -383,35 +660,83 @@ function select(id) {
   const it = S.items.find((i) => i.id === id);
   const note = S.notes[id] || {};
   const idx = S.items.indexOf(it);
-  const fields = fieldsFor(it);
+  const hasCaption = it.type !== "prompt";
+  const others = it.type === "prompt" ? ["english", "answer", "hint"] : it.type === "worked" ? ["english", "answer"] : [];
   const inputs = {};
   const spoken = h("div", {}, renderSpoken(it.ssml));
   const answerSpoken = h("div", {}, it.answerSsml ? renderSpoken(it.answerSsml) : "");
   const dirty = h("span", { class: "dirty" });
   const log = h("pre", { class: "log", hidden: true });
 
+  // Two boxes. While the caption is the spoken script with its markers
+  // removed they're "linked": one field in app.js, and editing the spoken
+  // box updates the caption. Editing the caption on its own unlinks them,
+  // and saving then writes a separate "script" field.
+  let scriptEd = null, shownBox = null, sync = null, linked = true;
+  const refreshSync = () => {
+    if (!sync) return;
+    sync.replaceChildren(...[].concat(linked
+      ? h("span", { class: "ok" }, "✓ Captions match what's spoken. Editing the spoken box updates them.")
+      : [h("span", { class: "warn" }, "Captions differ from what's spoken. Learners who rely on captions will read different words. "),
+         h("button", { onclick: () => { shownBox.value = strip(scriptEd.value()); linked = true; grow(shownBox); refreshSync(); onInput(); } },
+           "Match the spoken words")]));
+  };
+
+  const payload = () => {
+    const out = {};
+    if (hasCaption) {
+      const sp = scriptEd.value(), sh = shownBox.value;
+      if (strip(sp) === sh) { out.caption = sp; out.script = null; }
+      else { out.caption = sh; out.script = sp; }
+    }
+    others.forEach((f) => { out[f] = inputs[f].value; });
+    return out;
+  };
+  const changedFields = () => {
+    const p = payload();
+    return Object.keys(p).filter((f) => (p[f] ?? null) !== (it[f] ?? null));
+  };
+  isDirty = () => changedFields().length > 0;
+
   let timer;
-  const values = () => Object.fromEntries(fields.map((f) => [f, inputs[f].value]));
-  const changed = () => fields.filter((f) => inputs[f].value !== (it[f] ?? ""));
   const onInput = () => {
-    dirty.textContent = changed().length ? "Unsaved changes" : "";
+    dirty.textContent = isDirty() ? "Unsaved changes" : "";
     clearTimeout(timer);
     timer = setTimeout(async () => {
       try {
-        const p = await api("POST", "/api/preview", { id, fields: values() });
+        const p = await api("POST", "/api/preview", { id, fields: payload() });
         spoken.replaceChildren(renderSpoken(p.ssml));
         if (p.answerSsml) answerSpoken.replaceChildren(renderSpoken(p.answerSsml));
       } catch (e) { spoken.replaceChildren(h("p", { class: "err" }, e.message)); }
     }, 250);
   };
 
+  if (hasCaption) {
+    const spokenStart = it.script != null ? it.script : (it.caption || "");
+    const shownStart = it.script != null ? (it.caption || "") : strip(it.caption || "");
+    linked = strip(spokenStart) === shownStart;
+    scriptEd = markerEditor(spokenStart, () => {
+      if (linked) { shownBox.value = strip(scriptEd.value()); grow(shownBox); }
+      onInput();
+    });
+    shownBox = h("textarea", { class: "plain", "aria-label": "On-screen caption", oninput: () => {
+      linked = strip(scriptEd.value()) === shownBox.value;
+      grow(shownBox); refreshSync(); onInput();
+    }, ondrop: (e) => { if (dragged) e.preventDefault(); } });   // markers belong in the spoken box
+    shownBox.value = shownStart;
+    sync = h("div", { class: "sync" });
+    refreshSync();
+    requestAnimationFrame(() => grow(shownBox));
+  }
+
   const save = async (regen) => {
     log.hidden = false;
     try {
-      if (changed().length) {
-        const only = Object.fromEntries(changed().map((f) => [f, inputs[f].value]));
-        S = await api("POST", "/api/save", { id, fields: only });
-        log.textContent = "Saved to app.js.";
+      const ch = changedFields();
+      if (ch.length) {
+        const p = payload();
+        S = await api("POST", "/api/save", { id, fields: Object.fromEntries(ch.map((f) => [f, p[f]])) });
+        log.textContent = "Saved to app.js." + (p.script != null ? " (Captions and spoken script saved separately.)" : "");
       } else log.textContent = "No text changes.";
       if (regen) {
         log.textContent += "\nGenerating…";
@@ -420,10 +745,18 @@ function select(id) {
         log.textContent += "\n" + r.output;
         audioVersion = Date.now();
       }
+      isDirty = () => false;
       select(id);
       $("pre.log").hidden = false;
       $("pre.log").textContent = log.textContent;
     } catch (e) { log.textContent = "Error: " + e.message; }
+  };
+
+  // Ctrl+S saves; Ctrl+Enter saves and regenerates.
+  document.onkeydown = (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    if (e.key === "s") { e.preventDefault(); save(false); }
+    else if (e.key === "Enter" && S.hasKey) { e.preventDefault(); save(true); }
   };
 
   const setNote = async (status) => {
@@ -446,37 +779,33 @@ function select(id) {
         h("audio", { controls: true, preload: "none", src: "/audio/answers/" + it.id + ".mp3?v=" + audioVersion })] : null),
 
     h("div", { class: "card" },
+      h("h3", {}, "Edit"),
+      hasCaption ? h("div", { class: "edit-grid" },
+        h("div", {},
+          h("p", { class: "box-label" }, h("strong", {}, "On screen"), "captions: plain text, what a learner reads"),
+          shownBox, sync),
+        h("div", {},
+          h("p", { class: "box-label" }, h("strong", {}, "Spoken"), "what the voice says"),
+          scriptEd.el)) : h("p", { class: "muted" }, "Spoken as “How do you say: " + (it.english || "") + "”, from the English below."),
+      others.map((f) => {
+        inputs[f] = h("input", { type: "text", oninput: onInput });
+        inputs[f].value = it[f] ?? "";
+        return [h("label", {}, FIELD_HELP[f](it)), inputs[f]];
+      }),
+      h("div", { class: "row" },
+        h("button", { onclick: () => save(false), title: "Ctrl+S" }, "Save to app.js"),
+        h("button", { class: "primary", disabled: !S.hasKey, onclick: () => save(true),
+          title: S.hasKey ? "Ctrl+Enter" : "Start the tool with --env-file=.env to regenerate" }, "Save & regenerate clip"),
+        dirty),
+      log),
+
+    h("div", { class: "card" },
       h("h3", {}, "What the voice is sent"),
       spoken,
       it.answerSsml ? [h("div", { class: "muted", style: "margin-top:.6rem" }, "Answer:"), answerSpoken] : null,
-      legend()),
-
-    h("div", { class: "card" },
-      h("h3", {}, "Edit"),
-      fields.map((f) => {
-        const help = typeof FIELD_HELP[f] === "function" ? FIELD_HELP[f](it) : FIELD_HELP[f];
-        inputs[f] = f === "caption"
-          ? h("textarea", { oninput: onInput })
-          : h("input", { type: "text", oninput: onInput });
-        inputs[f].value = it[f] ?? "";
-        return [h("label", {}, help), inputs[f]];
-      }),
-      h("div", { class: "row" },
-        h("button", { onclick: () => save(false) }, "Save to app.js"),
-        h("button", { class: "primary", disabled: !S.hasKey, onclick: () => save(true),
-          title: S.hasKey ? "" : "Start the tool with --env-file=.env to regenerate" }, "Save & regenerate clip"),
-        dirty),
-      log,
-      h("details", { style: "margin-top:.75rem" },
-        h("summary", {}, "Markers you can use in the script"),
-        h("p", { class: "muted" },
-          h("code", {}, "{{es:palabra}}"), " say in Spanish · ",
-          h("code", {}, "{{en:word}}"), " force English · ",
-          h("code", {}, "{{ipa:-ción|sjon}}"), " exact Spanish sound, shows the first part · ",
-          h("code", {}, "{{say:→|becomes}}"), " say something else, shows the first part · ",
-          h("code", {}, "{{pause}}"), " one-second pause, or ", h("code", {}, "{{pause:2s}}"), " / ",
-          h("code", {}, "{{pause:500ms}}"), " (up to 5s), shows nothing. ",
-          "For a fix that should apply everywhere, use the pronunciation dictionary instead."))),
+      legend(),
+      h("p", { class: "muted", style: "margin:.6rem 0 0" },
+        "Includes automatic Spanish for known words and the pronunciation dictionary. For a fix that should apply everywhere, use the dictionary instead of a marker.")),
 
     h("div", { class: "card" },
       h("h3", {}, "Review"),

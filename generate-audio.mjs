@@ -162,11 +162,14 @@ function loadQuizItems() {
 }
 
 // ── Build the spoken script for one item ──────────────────────────────
-// The caption is the lesson text. Prompts get a spoken question instead,
-// since showing the learner the answer would defeat the exercise.
+// What the voice says. Normally the caption itself (markers and all, which
+// the screen strips). An item may carry a separate `script` when the spoken
+// words have to differ from the on-screen ones; the review tool writes it
+// only then. Prompts get a spoken question instead, since showing the
+// learner the answer would defeat the exercise.
 function scriptFor(item) {
   if (item.type === "prompt") return `How do you say: ${item.english}`;
-  return item.caption || "";
+  return item.script || item.caption || "";
 }
 
 function escapeXml(s) {
