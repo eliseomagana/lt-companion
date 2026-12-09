@@ -1,35 +1,43 @@
 {
   "vowel_sequence": {
-    "status": "needs_work",
-    "note": "Audio-only rewrite applied 2026-11-08 (was \"when you see a vowel in a Spanish word\"). Listen to confirm."
+    "status": "ok",
+    "note": "Audio-only rewrite applied 2026-11-08 (was \"when you see a vowel in a Spanish word\"). Listen to confirm.",
+    "updated": "2026-12-08T22:46:46.017Z"
   },
   "concept_tion_intro": {
-    "status": "needs_work",
-    "note": "Audio-only rewrite applied 2026-11-08 (was \"The accent mark on the ó tells you where to stress the word\"). Listen to confirm, including -ción as /sjon/."
+    "status": "ok",
+    "note": "Audio-only rewrite applied 2026-11-08 (was \"The accent mark on the ó tells you where to stress the word\"). Listen to confirm, including -ción as /sjon/.",
+    "updated": "2026-12-07T20:10:10.908Z"
   },
   "worked_nation": {
-    "status": "needs_work",
-    "note": "Audio-only rewrite applied 2026-11-08 (was \"That's what the accent mark is telling you\"). Listen to confirm, including -ción as /sjon/."
+    "status": "ok",
+    "note": "Audio-only rewrite applied 2026-11-08 (was \"That's what the accent mark is telling you\"). Listen to confirm, including -ción as /sjon/.",
+    "updated": "2026-12-07T20:13:30.718Z"
   },
   "concept_al_intro": {
-    "status": "needs_work",
-    "note": "Audio-only rewrite applied 2026-11-08 (was \"you don't change a single letter\", \"spelled exactly the same\", \"Identical spelling\", \"no accent mark is needed\"). Listen to confirm."
+    "status": "ok",
+    "note": "Audio-only rewrite applied 2026-11-08 (was \"you don't change a single letter\", \"spelled exactly the same\", \"Identical spelling\", \"no accent mark is needed\"). Listen to confirm.",
+    "updated": "2026-12-08T23:27:34.981Z"
   },
   "worked_normal": {
-    "status": "needs_work",
-    "note": "Audio-only rewrite applied 2026-11-08 (was \"n-o-r-m-a-l in both languages. Not one letter changes.\"). Listen to confirm."
+    "status": "ok",
+    "note": "Audio-only rewrite applied 2026-11-08 (was \"n-o-r-m-a-l in both languages. Not one letter changes.\"). Listen to confirm.",
+    "updated": "2026-12-08T23:30:42.151Z"
   },
   "worked_natural": {
-    "status": "needs_work",
-    "note": "Audio-only rewrite applied 2026-11-08 (was \"same spelling again\"). Listen to confirm."
+    "status": "ok",
+    "note": "Audio-only rewrite applied 2026-11-08 (was \"same spelling again\"). Listen to confirm.",
+    "updated": "2026-12-08T23:34:13.014Z"
   },
   "concept_silent_h": {
-    "status": "needs_work",
-    "note": "Audio-only rewrite applied 2026-11-08 (was \"It gets written, but it is never pronounced\" and \"when you see an H at the start of a Spanish word\"). The closing line no longer uses hospital as its example, since prompt_hospital comes next. Listen to confirm."
+    "status": "ok",
+    "note": "Audio-only rewrite applied 2026-11-08 (was \"It gets written, but it is never pronounced\" and \"when you see an H at the start of a Spanish word\"). The closing line no longer uses hospital as its example, since prompt_hospital comes next. Listen to confirm.",
+    "updated": "2026-12-08T23:41:55.763Z"
   },
   "worked_electric": {
-    "status": "needs_work",
-    "note": "Audio-only rewrite applied 2026-11-08 (was \"electric\" → add \"-o\", which the dictionary would speak as \"electric becomes add o\", and \"The accent on the é tells you\"). Listen to confirm."
+    "status": "ok",
+    "note": "Audio-only rewrite applied 2026-11-08 (was \"electric\" → add \"-o\", which the dictionary would speak as \"electric becomes add o\", and \"The accent on the é tells you\"). Listen to confirm.",
+    "updated": "2026-12-08T23:47:40.709Z"
   },
   "worked_querer": {
     "status": "needs_work",
@@ -38,16 +46,81 @@
   "vowel_intro": {
     "status": "ok",
     "note": "",
-    "updated": "2026-11-11T20:29:05.856Z"
+    "updated": "2026-12-07T20:47:45.680Z"
   },
   "vowel_a": {
-    "status": "needs_work",
+    "status": "ok",
     "note": "",
-    "updated": "2026-11-11T20:31:06.208Z"
+    "updated": "2026-12-07T20:51:12.409Z"
   },
   "vowel_e": {
     "status": "ok",
     "note": "",
     "updated": "2026-11-13T01:21:39.763Z"
+  },
+  "prompt_information": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-07T20:13:58.074Z"
+  },
+  "prompt_conversation": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-07T20:14:13.140Z"
+  },
+  "concept_e_before_s": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-07T20:24:59.615Z"
+  },
+  "prompt_station": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-07T20:25:15.054Z"
+  },
+  "vowel_i": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-08T22:27:16.183Z"
+  },
+  "vowel_o": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-08T22:32:31.791Z"
+  },
+  "vowel_u": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-08T22:46:54.868Z"
+  },
+  "vowel_spanish": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-08T22:47:10.333Z"
+  },
+  "prompt_metal": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-08T23:34:38.455Z"
+  },
+  "prompt_animal": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-08T23:34:55.323Z"
+  },
+  "prompt_total": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-08T23:35:06.077Z"
+  },
+  "prompt_hospital": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-08T23:42:08.640Z"
+  },
+  "concept_ic_intro": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-08T23:45:14.188Z"
   }
 }

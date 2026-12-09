@@ -30,7 +30,7 @@ For Spanish, you're going to unlearn it. Five sounds. Always the same.`,
     type: "vowel",
     vowelLetter: "A",
     audioSrc: "audio/vowel_a.mp3",
-    caption: `The Spanish A. Always "{{es:A}}" like the sound a doctor asks you to make. Open, from the back of the throat. Not like the "A" in "face" or the "A" in "about." Just: {{es:ah}}. Examples: {{es:casa}} {{pause}} {{es:ah}} or {{pause}} {{es:gracias}} {{pause}} {{es:ah}}. Every single time.`,
+    caption: `The Spanish A. Always "{{es:A}}" like the sound a doctor asks you to make. Open, from the back of the throat. Not like the "A" in "face" or the "A" in "about." Just: {{es:ah}}. Examples: {{es:casa}} - {{pause:0.25s}} "{{es:A}}", or {{es:gracias}} -{{pause}} "{{es:A}}". Every single time.`,
   },
   {
     id: "vowel_e",
@@ -44,28 +44,29 @@ For Spanish, you're going to unlearn it. Five sounds. Always the same.`,
     type: "vowel",
     vowelLetter: "I",
     audioSrc: "audio/vowel_i.mp3",
-    caption: `The Spanish I. Always "ee," like the "ee" in "feet." Pure, held. Not "ih" like "bit." Not "eye" like "mine." Just: ee. Examples: "sí": ee. "libro": ee. Never wavers.`,
+    caption: `The Spanish I. Always "ee," like the "ee" in "feet." Pure, held. Not like the "I" in "bit." Not like the "I" in "mine." Just "I". For example, "yes" in Spanish is "Sí": "ee". And book is "Libro": "ee". It never wavers.`,
+    script: `The Spanish I. Always "ee," like the "ee" in "feet." Pure, held. Not like the "I" in "bit." Not like the "I" in "mine." Just "ee". For example, "yes" in Spanish is "see": {{pause:0.25s}} "ee". And book is {{es:Libro}}": {{pause:0.25s}} "ee". {{pause:0.25s}} It never wavers.`,
   },
   {
     id: "vowel_o",
     type: "vowel",
     vowelLetter: "O",
     audioSrc: "audio/vowel_o.mp3",
-    caption: `The Spanish O. Always "oh," like "go," but shorter, without the "w" glide at the end that English speakers add. Not "aw" like "more." Not "uh" like "come." Just: oh. Examples: "hola": oh. "poco": oh. Pure and round.`,
+    caption: `The Spanish O. Always "oh," like "go," but shorter, without the "w" glide at the end that English speakers add. Not like the O in "more." Or like the O in "come." Just: {{es:O}}. Examples: "{{es:hola}}" which means "hello." {{pause:0.25s}} Or "{{es:poco}}" which means "a little." {{es:O}}: Pure and round.`,
   },
   {
     id: "vowel_u",
     type: "vowel",
     vowelLetter: "U",
     audioSrc: "audio/vowel_u.mp3",
-    caption: `The Spanish U. Always "oo," like "food." Lips forward, consistent. Not "yoo" like "use." Not "uh" like "cup." Just: oo. Examples: "tú": oo. "mucho": oo. Every time.`,
+    caption: `{{en:The Spanish U. Always}} "oo," {{en:like "food." Lips forward and consistent. Not like the U in "use." And not like the U in "cup." Just}} {{es:U}}. Examples: "tú" which means "you" or "your." {{pause:0.25s}} And "mucho" which means "a lot". {{es:U}}. Every time.`,
   },
   {
     id: "vowel_sequence",
     title: "All five, in order",
     type: "concept",
     audioSrc: "audio/vowel_sequence.mp3",
-    caption: `Say the five vowels out loud, in order: A: ah. E: eh. I: ee. O: oh. U: oo. These five sounds are your foundation. Every Spanish word you'll ever say is built from them. From now on, every vowel you hear in a Spanish word is one of these five.`,
+    caption: `Say the five vowels out loud, in order: {{pause:0.25s}} {{es:A}}.  {{pause:0.25s}}{{es:E}}.{{pause:0.25s}} {{es:I}}. {{pause:0.25s}} {{es:O}}.  {{pause:0.25s}}{{es:U}} {{pause:0.25s}}. These five sounds are your foundation. Every Spanish word you'll ever say is built from them. From now on, every vowel you hear in a Spanish word is one of these five.`,
   },
   {
     id: "vowel_spanish",
@@ -81,7 +82,7 @@ For Spanish, you're going to unlearn it. Five sounds. Always the same.`,
     title: "-tion becomes -ción",
     type: "concept",
     audioSrc: "audio/concept_tion_intro.mp3",
-    caption: `Here's your first pattern, and it's going to give you hundreds of words instantly. Any English word ending in "-tion" almost certainly exists in Spanish too. You just change the ending to "-ción." The stress always lands on that ending: "-ción." Let's see it work.`,
+    caption: `Here's your first pattern, and it's going to give you hundreds of words instantly. Any English word ending in T {{pause:0.25s}} I {{pause:0.25s}} O {{pause:0.25s}} N, {{pause:0.25s}} or "-tion" almost certainly exists in Spanish too. You just change the ending to "-ción." The stress always lands on that ending: "-ción." Let's see it work.`,
   },
   {
     id: "worked_nation",
@@ -89,7 +90,7 @@ For Spanish, you're going to unlearn it. Five sounds. Always the same.`,
     english: "nation",
     answer: "nación",
     audioSrc: "audio/worked_nation.mp3",
-    caption: `"nation" ends in "-tion," so change it to "-ción": nación. Notice the vowels: A is "ah," O is "oh." Say it: nación. The stress falls on the end: nación.`,
+    caption: `"nation" ends in "-tion," so change it to "-ción": {{pause:0.5s}} nación. Notice the vowels: A is "ah," O is "oh." {{en:Say it:}} {{pause:0.25s}} {{es:nación}}. The stress falls on the end: {{es:nación}}.`,
   },
   {
     id: "prompt_information",
@@ -114,13 +115,15 @@ For Spanish, you're going to unlearn it. Five sounds. Always the same.`,
     title: "E before S + consonant",
     type: "concept",
     audioSrc: "audio/concept_e_before_s.mp3",
-    caption: `Before the next one, you need one more piece, and it explains something you've probably already noticed about Spanish.
+    caption: `Before the next one, you need one more piece. It explains something you may have already noticed about Spanish.
 
-Spanish words can't begin with an S followed by another consonant. The mouth doesn't do it. So whenever a word would start that way, Spanish puts an E in front of it to give the S something to lean on.
+Native Spanish words almost never begin with an S followed right away by another consonant. Where English has a word that starts that way, the Spanish word usually has an {{es:E}} sound in front of the S.
 
-That's where "España" comes from. Compare English "Spain." And "español," "escuela" for school, "estudiante" for student, "especial" for special.
+Listen: Spain, España. {{pause:0.25s}} Spanish, español. {{pause:0.25s}} {{en:School,}} escuela. {{pause:0.25s}} Student, estudiante. {{pause:0.25s}} Special, especial.
 
-So if you're converting an English word that starts with S plus a consonant, you add an E before you do anything else. "Spanish" doesn't become "spañol." It becomes "español."`,
+Neither word comes from the other. Each pair are relatives, both descended from Latin, and this {{es:E}} is one of the regular differences between them.
+
+So when you're converting an English word that starts with S plus a consonant, add that {{es:E}} sound first, before anything else. "Spanish" isn't "spañol." It's "español."`,
   },
   {
     id: "prompt_station",
@@ -140,9 +143,16 @@ So if you're converting an English word that starts with S plus a consonant, you
     audioSrc: "audio/concept_al_intro.mp3",
     caption: `Here's a pattern that's almost free: the word doesn't change at all.
 
-A whole family of English words ending in "-al" are the same words in Spanish. Normal. Natural. Total. Metal. Animal. Hospital. Same words.
+A whole family of English words ending in A L, "-al" are the same words in Spanish. Normal. Natural. Total. Metal. Animal. Hospital. Same words.
 
-What changes is where you put the weight. In English we front-load these words: NOR-mal. TO-tal. AN-i-mal. In Spanish the stress moves to the end: {{es:normal}}. {{es:total}}. {{es:animal}}.
+What changes is where you put the weight. In English we front-load these words: NOR-mal. TO-tal. AN-i-mal. In Spanish the stress moves to the end: nor-MAL. tot-AL. a-ni-MAL.
+
+And this isn't arbitrary. Spanish has a rule: when a word ends in a consonant other than N or S, the stress falls on the last syllable. "-al" ends in L. So the stress always pulls to that final AL.`,
+    script: `Here's a pattern that's almost free: the word doesn't change at all.
+
+A whole family of English words ending in A L, {{pause:0.25s}} "-al" are the same words in Spanish. Normal. Natural. Total. Metal. Animal. Hospital. Same words.
+
+What changes is where you put the weight. In English we front-load these words: Normal. Total. Animal. In Spanish the stress moves to the end: {{es:normal}}. {{es:total}}. {{es:animal}}.
 
 And this isn't arbitrary. Spanish has a rule: when a word ends in a consonant other than N or S, the stress falls on the last syllable. "-al" ends in L. So the stress always pulls to that final AL.`,
   },
@@ -152,7 +162,8 @@ And this isn't arbitrary. Spanish has a rule: when a word ends in a consonant ot
     english: "normal",
     answer: "normal",
     audioSrc: "audio/worked_normal.mp3",
-    caption: `"normal" is the same word in both languages. But listen to the difference: English says NOR-mal, weight at the front. Spanish says {{es:normal}}, weight at the end. And your vowels snap into place: O is "oh," A is "ah." {{es:normal}}.`,
+    caption: `"normal" is the same word in both languages. But listen to the difference: English says NOR-mal, weight at the front. Spanish says normal, weight at the end. And your vowels snap into place: O is "oh," A is "ah." normal.`,
+    script: `"normal" is the same word in both languages. But listen to the difference: English says Normal, with the weight at the front. Spanish says {{es:normal}}, with weight at the end. And your vowels snap into place: O is "{{es:O}}" {{pause:0.25s}}  A is "{{es:A}}" {{pause:0.25s}}  {{es:normal}}.`,
   },
   {
     id: "worked_natural",
@@ -160,7 +171,8 @@ And this isn't arbitrary. Spanish has a rule: when a word ends in a consonant ot
     english: "natural",
     answer: "natural",
     audioSrc: "audio/worked_natural.mp3",
-    caption: `"natural": the same word again. English flattens it: NATCH-rul. Spanish gives every vowel its full value and stresses the end: {{es:natural}}. Three clean vowels: ah, oo, ah. {{es:natural}}.`,
+    caption: `"natural": the same word again. English flattens it: NATCH-ral. Spanish gives every vowel its full value and stresses the end: natural. Three clean vowels: ah, oo, ah. natural.`,
+    script: `"natural": the same word again. English flattens it: {{pause:0.25s}} {{en:NATURAL}}. {{pause:0.25s}} Spanish gives every vowel its full value and stresses the end: {{es:natural}}. Three clean vowels: {{pause:0.25s}} {{es:A}}, {{es:U}}, {{es:A}}. {{pause:0.25s}}  {{es:natural}}.`,
   },
   {
     id: "prompt_metal",
@@ -198,9 +210,18 @@ And this isn't arbitrary. Spanish has a rule: when a word ends in a consonant ot
 
 The letter H is completely silent in Spanish. Always. Spanish keeps the H in its words, but you never hear it.
 
-"hola" has no H sound, so it is never "HO-la." "hora," meaning hour, opens on the O. "hombre," meaning man, opens on the O too.
+"hola" has no H sound, so it is never "hola" "hora," meaning hour, opens on the O. "hombre," meaning man, opens on the O too.
 
 This is easier than it sounds, because English does the same thing in a handful of words you already say: "hour," "honest," "honor." Spanish just applies it to every single H.
+
+So when an English word starts with H, the Spanish version starts straight on the vowel.`,
+    script: `One more thing before the next word, and it's a rule with no exceptions.
+
+The letter H is completely silent in Spanish. Always. Spanish keeps the H in its words, but you never hear it.
+
+"hola" has no H sound, so it is never "{{en:hoe la}}." {{pause:1s}} "hora," meaning hour, opens on the O. {{pause:0.5s}}  "hombre," meaning man, opens on the O too.
+
+This is easier than it sounds, because English does the same thing in a handful of words you already say, like "hour," "honest," and "honor." Spanish just applies it to every single H.
 
 So when an English word starts with H, the Spanish version starts straight on the vowel.`,
   },
@@ -220,7 +241,8 @@ So when an English word starts with H, the Spanish version starts straight on th
     title: "-ic becomes -ico",
     type: "concept",
     audioSrc: "audio/concept_ic_intro.mp3",
-    caption: `Another pattern. English words ending in "-ic" become "-ico" in Spanish. This one is almost mechanical: the word usually stays the same, you just add an "o" and shift the stress. Watch.`,
+    caption: `Another pattern. English words ending in I C, "-ic" become "-ico" in Spanish. This one is almost mechanical: the word usually stays the same, you just add an "o" and shift the stress. Watch.`,
+    script: `Another pattern. English words ending in IC, {{pause:0.5s}} "ick" {{pause:0.25s}}  become {{pause:0.25s}} "-ico" in Spanish. This one is almost mechanical: the word usually stays the same, you just add an "o" and shift the stress. Watch.`,
   },
   {
     id: "worked_electric",
@@ -228,7 +250,7 @@ So when an English word starts with H, the Spanish version starts straight on th
     english: "electric",
     answer: "eléctrico",
     audioSrc: "audio/worked_electric.mp3",
-    caption: `"electric": add an "o" to the end, and you get eléctrico. The stress falls on the second syllable: eléctrico. Vowels: E is "eh," I is "ee," O is "oh." You already know them all.`,
+    caption: `"electric": add an "o" to the end, and you get {{es:eléctrico}}. The stress falls on the second syllable: {{es:eléctrico}}. Vowels: {{es:E}}. {{es:E}}. {{es:I}}. {{es:O}}. You already know them all. {{es:eléctrico}}`,
   },
   {
     id: "prompt_public",
