@@ -491,7 +491,7 @@ function saveSpeed(v) {
 // ── BUILD STAMP ───────────────────────────────────────────
 // Bump this whenever behavior changes. The debug panel prints it so
 // you can tell instantly whether the browser served a cached file.
-const BUILD = "2026-12-07 · separate spoken script";
+const BUILD = "2026-12-09 · how would you say";
 
 // ── TIMING ────────────────────────────────────────────────
 // Language Transfer's own recordings leave roughly 3–5s of silence
@@ -1856,7 +1856,7 @@ function beginQuiz() {
   showQuizItem();
 }
 
-// The prompt is spoken, as in the lesson ("How do you say: …"), through its
+// The prompt is spoken, as in the lesson ("How would you say: …"), through its
 // own element: the quiz never touches lessonAudio or the media session.
 const quizAudio = new Audio();
 let quizPromptToken = 0;

@@ -168,7 +168,7 @@ function loadQuizItems() {
 // only then. Prompts get a spoken question instead, since showing the
 // learner the answer would defeat the exercise.
 function scriptFor(item) {
-  if (item.type === "prompt") return `How do you say: ${item.english}`;
+  if (item.type === "prompt") return `How would you say: ${item.english}`;
   return item.script || item.caption || "";
 }
 
@@ -363,13 +363,13 @@ const jobs = [
     ssml: buildCueSsml(text),
     dest: path.join(UI_DIR, `cue_${name}.mp3`),
   }))),
-  // Assessment prompts: the same "How do you say" cue as lesson prompts,
+  // Assessment prompts: the same "How would you say" cue as lesson prompts,
   // plain English, so the quiz asks the way the lesson does.
   ...(ANSWERS_ONLY ? [] : loadQuizItems().map((q) => ({
     id: q.id,
     key: `quiz/${q.id}`,
-    plain: `How do you say: ${q.prompt}`,
-    ssml: buildCueSsml(`How do you say: ${q.prompt}`),
+    plain: `How would you say: ${q.prompt}`,
+    ssml: buildCueSsml(`How would you say: ${q.prompt}`),
     dest: path.join(QUIZ_DIR, `${q.id}.mp3`),
   }))),
 ];

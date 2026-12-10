@@ -644,7 +644,7 @@ function markerEditor(initial, onChange) {
 let isDirty = () => false;
 
 const FIELD_HELP = {
-  english: (it) => it.type === "prompt" ? "English prompt, spoken as “How do you say: …”" : "English shown on screen",
+  english: (it) => it.type === "prompt" ? "English prompt, spoken as “How would you say: …”" : "English shown on screen",
   answer: (it) => it.type === "prompt" ? "Spanish answer (its own clip, native voice)" : "Spanish shown on screen",
   hint: () => "Hint (screen only, never spoken)",
 };
@@ -786,7 +786,7 @@ function select(id) {
           shownBox, sync),
         h("div", {},
           h("p", { class: "box-label" }, h("strong", {}, "Spoken"), "what the voice says"),
-          scriptEd.el)) : h("p", { class: "muted" }, "Spoken as “How do you say: " + (it.english || "") + "”, from the English below."),
+          scriptEd.el)) : h("p", { class: "muted" }, "Spoken as “How would you say: " + (it.english || "") + "”, from the English below."),
       others.map((f) => {
         inputs[f] = h("input", { type: "text", oninput: onInput });
         inputs[f].value = it[f] ?? "";

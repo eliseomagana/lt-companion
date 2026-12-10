@@ -45,7 +45,7 @@ HTTPS, or deploy.
 | `audio/answers/*.mp3` | One clip per `prompt`: the Spanish answer, in `es-MX-JorgeNeural`. Filename is the item id. |
 | `audio/ui/cue_*.mp3` | Spoken interface cues ("How did you do?", "Got it.", "We'll come back to that.", plus the review's intro, "Let's go back over that." and "We'll pick this up next time."). |
 | `audio/ui/wait_*.wav` | The soft wait sound for each response window, plus the silent `wait_gap` between teaching clips. Its length *is* the timeout. |
-| `audio/quiz/*.mp3` | Spoken assessment prompts ("How do you say: …"), one per `QUIZ_ITEMS` id. |
+| `audio/quiz/*.mp3` | Spoken assessment prompts ("How would you say: …"), one per `QUIZ_ITEMS` id. |
 | `generate-audio.mjs` | Generates the real audio from `LESSON_ITEMS` via Azure/OpenAI TTS, plus the cues. |
 | `generate-sounds.mjs` | Synthesizes the wait sounds locally. No API. |
 | `pronunciations.json` | Pronunciation dictionary: fixes a written fragment everywhere it's spoken. |
@@ -414,7 +414,7 @@ history.
 An in-app screen, reached from **Take the assessment** on the start screen
 so a grader never has to finish the lessons to reach it. Same 11 items pre
 and post, shuffled per administration. Each prompt is **spoken** in
-English ("How do you say: …", the lesson's own cue) and shown on screen;
+English ("How would you say: …", the lesson's own cue) and shown on screen;
 learners **type** the Spanish, which is scored on **how it sounds**. Code
 is the `ASSESSMENT` section of `app.js`: its own state (`quiz`), its own
 screen and its own `quizAudio` element; it never touches the lesson queue,
