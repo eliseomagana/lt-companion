@@ -40,8 +40,9 @@
     "updated": "2026-12-08T23:47:40.709Z"
   },
   "worked_querer": {
-    "status": "needs_work",
-    "note": "Audio-only rewrite applied 2026-11-08 (was \"a small spelling change\"). Listen to confirm."
+    "status": "ok",
+    "note": "Audio-only rewrite applied 2026-11-08 (was \"a small spelling change\"). Listen to confirm.",
+    "updated": "2026-12-10T01:59:10.083Z"
   },
   "vowel_intro": {
     "status": "ok",
@@ -122,5 +123,75 @@
     "status": "ok",
     "note": "",
     "updated": "2026-12-08T23:45:14.188Z"
+  },
+  "prompt_public": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-10T01:48:57.251Z"
+  },
+  "prompt_historic": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-10T01:49:04.518Z"
+  },
+  "concept_verbs_intro": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-10T01:51:13.481Z"
+  },
+  "concept_necesitar": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-10T02:08:48.559Z"
+  },
+  "prompt_necesito": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-10T02:08:54.492Z"
+  },
+  "worked_usar": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-10T02:10:55.967Z"
+  },
+  "concept_hablar": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-10T02:13:54.843Z"
+  },
+  "prompt_hablo": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-10T02:14:19.454Z"
+  },
+  "concept_chaining": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-10T02:17:10.432Z"
+  },
+  "worked_quiero_usar": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-10T02:23:00.649Z"
+  },
+  "prompt_need_to_use": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-10T02:23:06.838Z"
+  },
+  "prompt_want_to_speak": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-10T02:23:14.291Z"
+  },
+  "concept_negation": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-10T04:31:48.015Z"
+  },
+  "prompt_dont_want_to_use": {
+    "status": "ok",
+    "note": "",
+    "updated": "2026-12-10T04:32:01.251Z"
   }
 }

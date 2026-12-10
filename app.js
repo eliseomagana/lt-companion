@@ -277,7 +277,7 @@ So when an English word starts with H, the Spanish version starts straight on th
     title: "Verbs: saying \"I\"",
     type: "concept",
     audioSrc: "audio/concept_verbs_intro.mp3",
-    caption: `Now let's look at verbs: how to say "I do something." Spanish verbs in their base form (the infinitive) end in -ar, -er, or -ir. For example: "hablar" means "to speak." "comer" means "to eat." To say "I" do something, you drop that infinitive ending and replace it with -o. hablar → hablo. comer → como. The -o ending always means "I."`,
+    caption: `Now let's look at verbs: how to say "I do something." Spanish verbs in their base form (the infinitive) end in -ar, -er, {{pause:0.25s}} or -{{es:ir}}. {{pause:0.25s}} For example: "hablar" means "to speak." "comer" means "to eat." To say "I" do something, you drop that infinitive ending and replace it with -o. hablar → hablo. comer → como. The -o ending always means "I."`,
   },
   {
     id: "worked_querer",
@@ -285,14 +285,14 @@ So when an English word starts with H, the Spanish version starts straight on th
     english: "I want",
     answer: "quiero",
     audioSrc: "audio/worked_querer.mp3",
-    caption: `The verb "to want" is querer. Drop the infinitive ending -er, add -o… but this verb has a small sound change in the middle: querer → quiero. "I want" = quiero. Say it again: quiero. Hear those pure vowels: ee, eh, oh.`,
+    caption: `The verb "to want" is {{es:querer}}. Drop the infinitive ending {{pause:0.25s}} -er, {{pause:0.5s}} {{en:then add}} -{{es:o}}… {{pause:0.25s}} but this verb has a small sound change in the middle: {{pause:0.25s}} querer → {{es:quiero}}. "I want" = {{es:quiero}}. Say it again: {{pause:0.25s}} {{es:quiero}}. {{pause:0.25s}} Hear those pure vowels: {{es:I}}, {{es:E}}, {{es:O}}.`,
   },
   {
     id: "concept_necesitar",
     title: "necesitar: to need",
     type: "concept",
     audioSrc: "audio/concept_necesitar.mp3",
-    caption: `The verb "to need" is necesitar. Four syllables. Say it a few times. Now apply the rule: drop -ar, add -o. necesitar → necesito. "I need."`,
+    caption: `The verb "to need" is {{es:necesitar}}. {{pause:0.25s}} {{en:Said with four syllables}}. Try saying it a few times. Now apply the rule: drop -{{es:ar}}, add -{{es:o}}. {{es:necesitar }}→ {{es:necesito}}. {{pause:0.25s}} "I need."`,
   },
   {
     id: "prompt_necesito",
@@ -309,18 +309,18 @@ So when an English word starts with H, the Spanish version starts straight on th
     english: "I use",
     answer: "uso",
     audioSrc: "audio/worked_usar.mp3",
-    caption: `"to use" is usar. Drop -ar, add -o: uso. Two syllables. Clean. This is a regular -ar verb. No surprises.`,
+    caption: `"to use" is {{es:usar}}. Drop the -{{es:ar}} ending, then add -{{es:o}}: {{pause:0.5s}} {{es:uso}}. Said with two syllables. This is a regular verb ending in -{{es:ar}}.`,
   },
   {
     id: "concept_hablar",
     title: "hablar: to speak",
     type: "concept",
     audioSrc: "audio/concept_hablar.mp3",
-    caption: `Here's the verb you'll use more than almost any other. "To speak" is hablar. Remember, that H is silent, so it opens on the A.
+    caption: `Here's a very common verb you'll use often. "To speak" is {{es:hablar}}. Remember, that H is silent, so it opens on the A.
 
-Two syllables, stress on the end, because it ends in R, a consonant that isn't N or S. Same stress rule you learned with the -al words.
+There are two syllables, and the stress on the end. And because it ends in R, a consonant that isn't N or S. It's the same stress rule you learned with the -{{es:al }} words.
 
-Say it a few times: hablar. hablar.
+Say it a few times: {{es:hablar}}. {{es:hablar}}.
 
 Now you know what it means and how it sounds. Next you'll put the -o ending on it yourself.`,
   },
@@ -340,7 +340,7 @@ Now you know what it means and how it sounds. Next you'll put the -o ending on i
     title: "Chaining verbs",
     type: "concept",
     audioSrc: "audio/concept_chaining.mp3",
-    caption: `Here's where things get powerful. In English you can chain verbs: "I want to use." "I need to speak." Spanish works the same way: conjugate the first verb (add the -o ending), then leave the second verb in its infinitive form. "I want to use" → quiero usar. You only ever conjugate one verb in a chain. The rest stay as infinitives.`,
+    caption: `Here's where things get powerful. {{pause:0.25s}} In English you can chain verbs. {{pause:0.25s}} For example, "I want to use." {{pause:0.25s}} or "I need to speak." {{pause:0.25s}} Spanish works the same way: you conjugate the first verb by adding the -o ending, then you leave the second verb in its infinitive form. {{pause:0.25s}} "I want to use" → {{es:quiero usar}}. {{es:Quiero}} {{pause:0.25s}} {{es:usar}}. {{pause:0.25s}} You only ever conjugate one verb in a chain. The rest stay as infinitives.`,
   },
   {
     id: "worked_quiero_usar",
@@ -348,7 +348,7 @@ Now you know what it means and how it sounds. Next you'll put the -o ending on i
     english: "I want to use it",
     answer: "quiero usarlo",
     audioSrc: "audio/worked_quiero_usar.mp3",
-    caption: `"I want" = quiero. "to use" = usar. To attach "it" ("lo" in Spanish), you glue it to the end of the infinitive: usar + lo = usarlo. quiero usarlo. The chain: conjugated verb + infinitive-with-pronoun.`,
+    caption: `"I want" = {{es:quiero}}. "to use" = {{es:usar}}. To add the pronoun, "it" {{pause:0.25s}} to the sentence, ("{{es:lo}}" in Spanish), you glue it to the end of the infinitive: {{es:usar}} + {{es:lo}} = {{es:usarlo}}. {{es:Quiero}} {{pause:0.25s}} {{es:usarlo}}. {{pause:0.25s}} The chain: {{pause:0.25s}} conjugated verb + infinitive-with-pronoun. {{es:Quiero}} {{pause:0.25s}} {{es:usarlo}}.`,
   },
   {
     id: "prompt_need_to_use",
@@ -375,13 +375,13 @@ Now you know what it means and how it sounds. Next you'll put the -o ending on i
     audioSrc: "audio/concept_negation.mp3",
     caption: `Making something negative in Spanish is easier than in English.
 
-In English we have to bring in a helper verb: "I use it" becomes "I DON'T use it." That word "don't" appears out of nowhere.
+In English we have to bring in a helper verb: "I use it" becomes "I DON'T use it." That word "don't" seems to appear out of nowhere.
 
 Spanish does none of that. You put "{{es:no}}" in front of the verb and you're finished.
 
-"quiero" means I want. "{{es:no quiero}}" means I don't want. "hablo" means I speak. "{{es:no hablo}}" means I don't speak.
-
-One word, in front, no rearranging. When you hear "don't" in English, just reach for "{{es:no}}" and keep everything else exactly where it was.`,
+"{{es:Quiero}}" {{en:means I want}}. {{pause:0.25s}} "{{es:No quiero}}" {{en:means I don't want}}. {{pause:0.25s}} {{es:No }}{{es:quiero}}. {{pause:0.25s}} 
+"{{es:Hablo}}" {{en:means I speak}}. {{pause:0.25s}} "{{es:No hablo}}" {{en:means I don't speak}}. {{es:No}} {{es:hablo}}. {{pause:0.25s}}
+One word, in front, no rearranging. When you hear "don't" in English, just reach for "{{es:no}}" {{en:and keep everything else exactly where it was}}.`,
   },
   {
     id: "prompt_dont_want_to_use",
