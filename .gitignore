@@ -8,6 +8,10 @@
 *credential*
 keys/
 
+# Pilot results from participants. The repo is public; this data stays local.
+pilot/
+lt-assessment-*.json
+
 # Scratch audio from pronunciation experiments
 audio-test/
 
