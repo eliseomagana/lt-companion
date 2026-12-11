@@ -409,6 +409,42 @@ history.
 
 ---
 
+## Session data log
+
+Every lesson and review result is appended to `lt_log` in `localStorage`
+by `logResult()`, called from the same two places that push to
+`state.sessionResults`: `skipReport()` and `rateAnswer()`. The entry is the
+same object (`id, quality, latencyMs, outcome, speed, phase`) plus
+`participant` (from `lt_participant`), `build` and `at` (ISO time).
+`sessionResults` is in memory and dies with the session; `lt_log` is the
+copy that survives. It is append-only: nothing in the app clears it.
+`logResult()` swallows every storage error, so a full or blocked
+`localStorage` can never interrupt a lesson. If `lt_log` holds something
+unreadable, it is left alone rather than overwritten.
+
+Export is on the summary screen: **Copy session data** (compact JSON) and
+**Or download session data (.json)**, as `lt-session-{code}-{date}.json`,
+shaped `{ participant, build, exportedAt, log: [...] }`. `analyze.mjs`
+reads that as a lesson log. Both exports share `copyText()` and
+`downloadJson()`. Exports are gitignored, like assessment files.
+
+**Participants before and after this patch have different data.** Build
+`2026-12-11 · session log` is the first that keeps lesson and review
+results. Anyone who did their lessons on an earlier build has quiz files
+only: no lesson latency, timeout rate, speed or phase. Every log entry
+carries `build`, so it's always clear which build produced it. This is not
+a mid-study confound the way a voice change would be. Nothing a learner
+hears changes, and nothing changes during a lesson; the only visible
+addition is the export card on the summary screen, after the session ends.
+
+`participant` is whatever `lt_participant` held when the result was
+logged. It is set when the learner first types a code for the assessment.
+Have participants take the pre-test before the lesson, as the protocol
+says, so every entry carries their code. Entries logged before a code was
+entered have an empty `participant`.
+
+---
+
 ## Assessment (pre/post)
 
 An in-app screen, reached from **Take the assessment** on the start screen

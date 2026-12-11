@@ -279,6 +279,16 @@
       <div id="summary-body"></div>
     </div>
 
+    <!-- Every lesson and review result on this device (lt_log). Nothing
+         leaves the device until the learner sends it. -->
+    <div class="card send-card">
+      <h3 class="summary-heading">Session data</h3>
+      <p class="quiz-tip">Your answers and response times from every session on this device, for the researcher.</p>
+      <button id="btn-session-copy" class="btn-primary">Copy session data</button>
+      <p id="session-export-status" class="quiz-status" aria-live="polite"></p>
+    </div>
+    <button id="btn-session-download" class="btn-secondary">Or download session data (.json)</button>
+
     <button id="btn-restart" class="btn-secondary">Back to Start</button>
   </section>
 

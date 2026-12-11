@@ -465,6 +465,28 @@ function saveProgress(d) {
   try { localStorage.setItem("lt_progress", JSON.stringify(d)); } catch {}
 }
 
+// Append-only log of every lesson and review result: latency, outcome,
+// speed and phase, the evaluation's primary signals. sessionResults is lost
+// when the session ends; this isn't. Instrumentation only: any storage
+// failure is swallowed, and something unreadable is left alone rather than
+// overwritten.
+function loadLog() {
+  try {
+    const v = JSON.parse(localStorage.getItem("lt_log") || "[]");
+    return Array.isArray(v) ? v : [];
+  } catch { return []; }
+}
+function logResult(entry) {
+  try {
+    const raw = localStorage.getItem("lt_log");
+    const log = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(log)) return;
+    log.push({ ...entry, participant: loadParticipant(), build: BUILD, at: new Date().toISOString() });
+    localStorage.setItem("lt_log", JSON.stringify(log));
+    dbg("✎ logged", `${entry.id} · ${log.length} in lt_log`);
+  } catch {}
+}
+
 // ── CC PREFERENCE ─────────────────────────────────────────
 function loadCC() {
   try { return localStorage.getItem("lt_cc") === "on"; } catch { return false; }
@@ -491,7 +513,7 @@ function saveSpeed(v) {
 // ── BUILD STAMP ───────────────────────────────────────────
 // Bump this whenever behavior changes. The debug panel prints it so
 // you can tell instantly whether the browser served a cached file.
-const BUILD = "2026-12-09 · how would you say";
+const BUILD = "2026-12-11 · session log";
 
 // ── TIMING ────────────────────────────────────────────────
 // Language Transfer's own recordings leave roughly 3–5s of silence
@@ -955,14 +977,16 @@ function awaitReport() {
 function skipReport() {
   clearPhaseTimer();
   const item = state.currentItem;
-  state.sessionResults.push({
+  const result = {
     id: item.id,
     quality: null,
     latencyMs: null,
     outcome: state._pendingTimedOut ? "no_attempt" : "no_report",
     speed: state.speed,
     phase: state.mode,
-  });
+  };
+  state.sessionResults.push(result);
+  logResult(result);
   saveLast(item.id, "none");
   dbg("○ no response", `${item.id} — SM-2 untouched`);
   requeueItem(item);
@@ -1068,7 +1092,7 @@ function rateAnswer(quality) {
   dbg("★ rated", `${item.id} = ${["missed","almost","got it"][quality]}`);
   state.progress[item.id] = sm2Apply(state.progress[item.id] || {}, quality);
   saveProgress(state.progress);
-  state.sessionResults.push({
+  const result = {
     id: item.id,
     quality,
     latencyMs: state._pendingLatency,
@@ -1080,7 +1104,9 @@ function rateAnswer(quality) {
     speed: state.speed,
     // A review answer is a second exposure, so it's kept apart in analysis.
     phase: state.mode,
-  });
+  };
+  state.sessionResults.push(result);
+  logResult(result);
   saveLast(item.id, OUTCOME[quality]);
   if (state.mode === "review") reviewFollowUp(item, quality);
   showScreen("lesson");
@@ -1983,13 +2009,11 @@ function quizFileName(r) {
   return `lt-assessment-${safe}-${r.phase}-${r.finishedAt.slice(0, 10)}.json`;
 }
 
-// Compact JSON: it's pasted into a message, not read.
-async function copyQuizResult(r, button) {
-  const text = JSON.stringify(r);
-  let ok = false;
+// Shared by the assessment export and the session-data export.
+async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
-    ok = true;
+    return true;
   } catch {
     // Older browsers and some in-app webviews: fall back to a hidden textarea.
     const ta = document.createElement("textarea");
@@ -1999,9 +2023,28 @@ async function copyQuizResult(r, button) {
     ta.style.opacity = "0";
     document.body.append(ta);
     ta.select();
+    let ok = false;
     try { ok = document.execCommand("copy"); } catch {}
     ta.remove();
+    return ok;
   }
+}
+
+function downloadJson(obj, fileName) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Compact JSON: it's pasted into a message, not read.
+async function copyQuizResult(r, button) {
+  const ok = await copyText(JSON.stringify(r));
   const msg = ok ? "Copied. Now tap Email my results and paste into the message."
                  : "Couldn't copy here. Download the file instead and attach it to your email.";
   if (button && button !== els.quizCopy) { button.textContent = ok ? "Copied" : "Copy failed"; return; }
@@ -2010,17 +2053,35 @@ async function copyQuizResult(r, button) {
 }
 
 function downloadQuizResult(r) {
-  const blob = new Blob([JSON.stringify(r, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = quizFileName(r);
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  qel.exportStatus.textContent = `Saved as ${a.download}.`;
+  const name = quizFileName(r);
+  downloadJson(r, name);
+  qel.exportStatus.textContent = `Saved as ${name}.`;
 }
+
+// ── SESSION DATA EXPORT ───────────────────────────────────
+// Everything in lt_log, in the shape analyze.mjs reads as a lesson log.
+// Like the assessment, it stays on the device until the learner sends it.
+function sessionExport() {
+  return { participant: loadParticipant(), build: BUILD, exportedAt: new Date().toISOString(), log: loadLog() };
+}
+function sessionFileName(d) {
+  const safe = (d.participant || "no-code").replace(/[^\w-]+/g, "_");
+  return `lt-session-${safe}-${d.exportedAt.slice(0, 10)}.json`;
+}
+const sessionStatus = document.getElementById("session-export-status");
+document.getElementById("btn-session-copy").addEventListener("click", async () => {
+  const d = sessionExport();
+  const ok = await copyText(JSON.stringify(d));
+  sessionStatus.textContent = ok
+    ? `Copied ${d.log.length} results. Paste them into your email to the researcher.`
+    : "Couldn't copy here. Download the file instead and attach it to your email.";
+});
+document.getElementById("btn-session-download").addEventListener("click", () => {
+  const d = sessionExport();
+  const name = sessionFileName(d);
+  downloadJson(d, name);
+  sessionStatus.textContent = `Saved as ${name}.`;
+});
 
 function exitQuiz() {
   const midway = !qel.question.classList.contains("hidden") && quiz.answers.length > 0;
